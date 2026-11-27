@@ -578,6 +578,14 @@ oturunca çıkar.
   Tek tooltip kökten dinler (`data-dt-tip`), hücre başına bileşen yok. Kilitli hücrede kesilmiş metnin tooltip'i yerine
   neden çıkar: değer zaten hücrede okunur. DataSheet'in anahtar kilidi sütunun `lockedHint`'ini taşır. Vue'da yok.
 
+## R47 · Satır sınırı daraltılır, aşılmaz; `clear`
+
+- `maxRows` uygulamanın daraltmasıdır: 10.000 (`MAX_ROWS`) hem varsayılan hem üst sınırdır, büyüğü 10.000 sayılır.
+  Ölçülen bütçe bu sayı için; ekran kendi verisine göre küçültebilir. Değer `sheet.maxRows`'ta okunur: uygulama sınırı
+  aşan kaynağı (başka sistemden aktarma) parçalara bu sayıyla böler.
+- `sheet.clear()` ızgarayı uygulamanın `rows`'una döndürür: `reset` kaydedilip tabana katılan satırları tutar (Vazgeç
+  kaydedileni geri almaz), `clear` onları da bırakır. Sıradaki parça boş ızgaraya böyle gelir. Vue'da yok.
+
 ## Yol haritası
 
 Vue 10-roadmap'in liste fazları, aynı kabul kriterleriyle:

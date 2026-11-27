@@ -42,13 +42,15 @@ function Harness({
   onSave,
   autoFocus,
   cols = columns,
+  maxRows,
 }: {
   rows: Product[]
   onSave: (c: SheetChanges<Product>) => Promise<void>
   autoFocus?: boolean
   cols?: Array<ColumnDef<Product>>
+  maxRows?: number
 }) {
-  const s = useDataSheet({ rows, columns: cols, keyColumn: 'code', getRowId: (r) => r.id, onSave })
+  const s = useDataSheet({ rows, columns: cols, keyColumn: 'code', getRowId: (r) => r.id, onSave, maxRows })
   useEffect(() => expose(s))
   return (
     <DataTableProvider locale="tr-TR">
@@ -449,6 +451,38 @@ describe('içe ve dışa aktarma', () => {
       await expect(sheet.importRows(many)).rejects.toThrow('maxRows')
     })
     expect(sheet.isDirty).toBe(false)
+  })
+  it("maxRows: uygulama daraltır, 10.000'i geçemez", async () => {
+    const view = render(<Harness rows={loaded} onSave={async () => {}} maxRows={3} />)
+    await flush()
+    expect(sheet.maxRows).toBe(3)
+    await act(async () => {
+      await expect(
+        sheet.importRows([
+          { code: 'C-1', title: 'x' },
+          { code: 'D-1', title: 'y' },
+        ]),
+      ).rejects.toThrow('maxRows')
+    })
+    view.rerender(<Harness rows={loaded} onSave={async () => {}} maxRows={50_000} />)
+    await flush()
+    expect(sheet.maxRows).toBe(10_000)
+  })
+  it('clear: kaydedilip tabana katılan satırlar da gider, ızgara uygulamanın satırlarına döner', async () => {
+    await open()
+    await act(async () => {
+      await sheet.importRows([{ code: 'C-1', title: 'Conta' }])
+    })
+    await flush()
+    const [added] = sheet.getChanges().rows
+    await act(async () => sheet.applyResult([{ id: added!.id, status: 'created', row: { ...added!.row, id: 's1' } }]))
+    await act(async () => sheet.reset())
+    expect(sheet.counts.all).toBe(3)
+    await act(async () => sheet.clear())
+    await flush()
+    expect(sheet.counts.all).toBe(2)
+    expect(sheet.isDirty).toBe(false)
+    expect(cell(1, 0).textContent).toBe('B-1')
   })
 })
 

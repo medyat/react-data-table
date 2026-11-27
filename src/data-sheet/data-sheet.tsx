@@ -15,7 +15,7 @@ import type { Issue } from '../core/sheet/validate'
 import { ConfirmDialog } from '../core/ui/confirm-dialog'
 import { SheetGrid } from '../form-grid/form-grid'
 import { ImportDialog } from './import/import-dialog'
-import { MAX_ROWS, mergeView, type DataSheetInstance } from './use-data-sheet'
+import { mergeView, type DataSheetInstance } from './use-data-sheet'
 
 // Liste tablosundaki gibi tembel: @dnd-kit ızgarayla yüklenmez. lazy() tip parametresini düşürür.
 const ColumnsDialog = lazy(
@@ -213,7 +213,7 @@ export function DataSheet<Row extends object>({
   const pinEnd = s.pins.end ? free.slice(pinStart.length).slice(-s.pins.end) : []
 
   const closeConfirm = (open: boolean) => !open && setState((p) => ({ ...p, confirm: null }))
-  const maxRows = options.maxRows ?? MAX_ROWS
+  const { maxRows } = sheet
 
   return (
     <div ref={root} className="dt-data-sheet" onKeyDown={onKeyDown}>

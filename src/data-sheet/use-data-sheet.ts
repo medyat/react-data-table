@@ -76,6 +76,13 @@ export interface DataSheetInstance<Row extends object> {
   applyResult: (results: Array<SheetRowResult<Row>>) => void
   /** Bütün satırlar tabana döner; onay sormaz. */
   reset: () => void
+  /**
+   * Izgara uygulamanın şu anki `rows`'una döner, onay sormaz: `reset`'ten farkı, kaydedilip tabana katılan içe aktarma
+   * satırlarının da gitmesi (sıradaki parçayı boş ızgaraya almak için).
+   */
+  clear: () => void
+  /** Satır sınırı: `options.maxRows`, en çok `MAX_ROWS`. */
+  maxRows: number
   // Araç çubuğu uygulamanındır (data-sheet.md §2): durum ve komutlar.
   view: SheetView
   setView: (view: SheetView) => void
@@ -314,6 +321,21 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     store.clearHistory()
     setState((s) => ({ ...s, rows: [...s.base.values()], errors: new Map(), view: 'all', viewIds: null, result: null }))
   }
+  // Taban boşalır; kaynak boş bir diziye döner, sonraki çizim `options.rows`'u yeniden katar (yukarıdaki yenileme yolu).
+  const clear = () => {
+    store.clearHistory()
+    setState((s) => ({
+      ...s,
+      source: [],
+      rows: [],
+      base: new Map(),
+      errors: new Map(),
+      view: 'all',
+      viewIds: null,
+      result: null,
+    }))
+  }
+  const maxRows = Math.min(options.maxRows ?? MAX_ROWS, MAX_ROWS)
 
   // Telefonda salt okunur (D14); karar açılışta verilir, pencere sonradan daralınca düzenleme kapanmaz.
   const [phone] = useState(
@@ -438,7 +460,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       labels,
       env: parseEnv,
     })
-    if (s.rows.length + plan.added > (options.maxRows ?? MAX_ROWS)) throw new Error('maxRows')
+    if (s.rows.length + plan.added > maxRows) throw new Error('maxRows')
     setState((p) => ({ ...p, view: 'all', viewIds: null }))
     if (plan.cells.length && !store.importCells(plan.cells)) return null
     return { updated: plan.updated, added: plan.added }
@@ -457,6 +479,8 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     getChanges,
     applyResult,
     reset,
+    clear,
+    maxRows,
     view: s.view,
     setView,
     counts: { all: s.rows.length, changed: changes.length, errors: errorIds.size },

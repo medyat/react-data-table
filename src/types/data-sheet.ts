@@ -56,7 +56,7 @@ export interface DataSheetOptions<Row extends object> {
   /** Yüklenen satırın kimliği. */
   getRowId: (row: Row) => string
   newRow?: (rows: readonly Row[]) => Partial<Row>
-  /** Varsayılan 10.000 (Vue 07 §1). */
+  /** Varsayılan ve üst sınır 10.000 (Vue 07 §1, R47): daha büyüğü 10.000 sayılır. */
   maxRows?: number
   /**
    * Kaydet: değişiklikleri teslim eder. Uygulama parçaları gönderdikçe `applyResult` çağırır; söz bitince kayıt biter.

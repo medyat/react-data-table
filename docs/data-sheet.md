@@ -33,6 +33,8 @@ const sheet = useDataSheet({
 sheet.isDirty        // ayrılma koruması uygulamanın (yönlendirici + beforeunload)
 sheet.applyResult(results)
 sheet.reset()        // onaysız
+sheet.clear()        // onaysız; kaydedilen içe aktarma satırları da gider, ızgara `rows`'a döner (R47)
+sheet.maxRows        // `options.maxRows`, en çok 10.000 (R47)
 
 // Araç çubuğu uygulamanındır (§2): durumu okur, komutları çağırır.
 sheet.view / sheet.setView(view)        // 'all' | 'changed' | 'errors'
