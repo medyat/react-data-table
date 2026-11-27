@@ -179,7 +179,7 @@ Vue 07 §13 ve D46, şu farklarla:
 
 - Okuyucu: `.xlsx` için `read-excel-file` (yeni bağımlılık; yazıcı `write-excel-file` zaten var), `.csv` paketin
   ayrıştırıcısı. Başlık satırı tespiti ve sütun eşleme ayrı saf fonksiyonlardır, ayrı test edilir.
-- **`ajax` sütunu `remote.match` ile çözülür** (Vue'da yok). Dosyadaki kod ya da ad 100'erlik parçalarla seçeneğe
+- **`ajax` sütunu `remote.match` ile çözülür** (Vue'da yok). Dosyadaki kod ya da ad tek `match` çağrısıyla (R48) seçeneğe
   çevrilir, seçenek sütunun `onChange`'ine gider (yapıştırmayla aynı yol, FormGrid F3). Bulunamayan metin hücrede
   "seçenek değil" hatası olur. `match` yoksa metin olduğu gibi değer olur.
 - Eşleme anahtar sütunuyla yapılır. Listede olan anahtar o satırı günceller; olmayan, "eklensin" kutusu açıksa yeni

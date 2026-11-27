@@ -63,7 +63,8 @@ export interface RemoteOptions<O extends OptionDef = OptionDef, Row = unknown> {
   search(q: string, page: number, ctx: { signal: AbortSignal; row?: Row }): Promise<{ items: O[]; hasMore: boolean }>
   /**
    * FormGrid yapıştırması: Excel'den gelen metinler (ürün kodu, ad) seçeneğe; dönen dizi aynı sıradadır, bulunamayan
-   * `null`. Paket 100'erlik parçalarla sorar. Verilmezse yapıştırılan metin olduğu gibi değer olur (değer kodsa yeter).
+   * `null`. Paket metinleri tek çağrıda verir; sunucunun sınırına göre parçalamak uygulamanındır. Bulunamayan metin
+   * hücrede kalır ama `resolve` ile sorulmaz. Verilmezse yapıştırılan metin olduğu gibi değer olur (değer kodsa yeter).
    */
   match?(texts: string[], ctx: { signal: AbortSignal }): Promise<Array<O | null>>
   /** Kayıtlı filtre değerlerinin, yapıştırılan değerlerin ve hücre değerlerinin etiketlerini çözer. */

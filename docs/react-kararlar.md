@@ -586,6 +586,25 @@ oturunca çıkar.
 - `sheet.clear()` ızgarayı uygulamanın `rows`'una döndürür: `reset` kaydedilip tabana katılan satırları tutar (Vazgeç
   kaydedileni geri almaz), `clear` onları da bırakır. Sıradaki parça boş ızgaraya böyle gelir. Vue'da yok.
 
+## R48 · `match` tek çağrı; bulunamayan sorulmaz, hata yutulmaz
+
+- Yapıştırma, içe aktarma penceresi ve `importRows` aynı yardımcıdan geçer (`core/cells/match-texts.ts`): sütunun bütün
+  metinleri tek `match` çağrısıyla sorulur. Paket 100'erli soruyordu; sunucunun sınırını (Swors Laraql'ında 500) uygulama
+  bilir, parçalamak onundur. 10.000 satırlık içe aktarmada 100 istek dakikalık istek sınırını dolduruyordu.
+- `match`'in bulamadığı metin hücrede değer olarak kalır ama kimlik değildir: etiket önbelleği onu "yok" sayar
+  (`RemoteLabels.miss`), hücre `resolve` ile sormaz. Sorulsaydı ızgara kaydırıldıkça yeni satırların metinleri için ayrı
+  istekler gidiyordu (Swors'ta UUID kolonuna kod sorulup 500 dönüyordu).
+- Eşleme hata verirse yutulmaz: yapıştırma yapılmaz, pencere açık kalır, `importRows` reddedilir. Önceden hata boş sonuç
+  sayılıyor, ızgara kodları eşleşmemiş hâlde sessizce kuruluyordu. Hatayı kullanıcıya uygulamanın istemcisi söyler.
+- Eşleşmeyen metin istemci hatasıdır: seçim kutusunda yanlış yazılan değer gibi "“ST29463” bir seçenek değil"
+  (`typeIssue`, `RemoteLabels.isUnmatched`). Satır hatalı sayılır, Kaydet onu sormadan göndermez; sunucu 10.000 satırın
+  binlercesini tek tek reddetmeye uğraşmaz. `resolve`'un bulamadığı kimlik (silinmiş kayıt, ağ hatası) hata sayılmaz:
+  orada sözü sunucu söyler.
+- Birincil sütunun `cell`'i her türde bağlantının içinde çizilir: `id` türünün kendi linki `cell` verilince çizilmez,
+  link satır hücresinde sarılır (kodun yanına işaret konan liste açılmaya devam eder).
+- Eşleşmeyen metinde "Yeni kayıt" o metinle açılır ("“MERKEZ / Z-9” ile yeni kayıt"): metin seçenek değil, kullanıcının
+  yazdığıdır. Hücrede gerçek bir seçenek varken kutudaki ad yeni kayda gitmez (önceki davranış).
+
 ## Yol haritası
 
 Vue 10-roadmap'in liste fazları, aynı kabul kriterleriyle:

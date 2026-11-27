@@ -3,6 +3,7 @@
 // "hataya git" oraya iner, gutter ikonu yalnız fareyle okunur. Liste, gezinme ve alt çubuk sayısı veriden (DOM'dan değil).
 import type { ColumnDef } from '../../types/columns'
 import type { I18n } from '../i18n'
+import type { RemoteLabels } from '../cells/remote-labels'
 import type { MappedErrors } from './errors'
 import type { CellPos } from './store'
 import { cellIssue, type Issue } from './validate'
@@ -25,6 +26,7 @@ export function collectIssues<Row extends object>(o: {
   read: (index: number, def: ColumnDef<Row>) => unknown
   isNew: (index: number) => boolean
   i18n: I18n
+  labels?: RemoteLabels
 }): GridIssues {
   const cells = new Map<number, Map<string, Issue>>()
   const order: CellPos[] = []
@@ -38,7 +40,7 @@ export function collectIssues<Row extends object>(o: {
       const messages = [...(c === 0 ? rowMessages : []), ...(server?.get(def.id) ?? [])]
       const issue: Issue | null = messages.length
         ? { level: 'error', message: messages.join('\n') }
-        : cellIssue(def, o.read(r, def), { row, rows: o.rows, isNew: o.isNew(r) }, o.i18n)
+        : cellIssue(def, o.read(r, def), { row, rows: o.rows, isNew: o.isNew(r) }, o.i18n, o.labels)
       if (!issue) return
       ;(found ??= new Map()).set(def.id, issue)
       if (issue.level === 'error') {

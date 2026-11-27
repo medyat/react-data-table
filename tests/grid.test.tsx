@@ -97,6 +97,24 @@ describe('roller ve yapı', () => {
     expect(row.querySelector('[data-col="dueAt"]')!.textContent).toBe('Oct 18 · 3d late')
     vi.useRealTimers()
   })
+  it("id türündeki birincil sütunun kendi cell'i de bağlantının içinde çizilir", async () => {
+    const withCell: Array<ColumnDef<Order>> = [
+      {
+        ...columns[0]!,
+        cell: ({ row }: { row: Order }) => <span className="mark">{row.number} ★</span>,
+      } as ColumnDef<Order>,
+      columns[1]!,
+    ]
+    function WithCell() {
+      const table = useDataTable({ id: 'orders-cell', columns: withCell, rows })
+      return <DataTable table={table} label="Orders" />
+    }
+    const view = render(<WithCell />)
+    await flush()
+    const link = view.container.querySelector('.dt-row[data-index="0"] [data-col="number"] a.dt-link')
+    expect(link?.getAttribute('href')).toBe('/orders/1')
+    expect(link?.querySelector('.mark')?.textContent).toBe('WO-26-400 ★')
+  })
   it("ikinci satır Comfortable ve Standard yoğunlukta, Compact'ta yok (R27)", async () => {
     const cpt = await mount({ density: 'compact' })
     expect(cpt.q('.dt-secondary')).toBeNull()

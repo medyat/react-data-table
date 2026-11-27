@@ -102,7 +102,8 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
   const apply = async () => {
     if (!file || !canApply) return
     setBusy(true)
-    // `ajax` sütunundaki metinler (kod, ad) uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı yol).
+    // `ajax` sütunundaki metinler (kod, ad) uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı yol). Eşleme
+    // hata verirse pencere açık kalır, yeniden denenebilir; hatayı uygulamanın istemcisi söyler.
     const plan = await resolveImport({
       data: body,
       mapping,
@@ -112,7 +113,8 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
       addNew,
       labels: p.labels,
       env: parseEnv,
-    })
+    }).catch(() => null)
+    if (!plan) return setBusy(false)
     p.store.importCells(plan.cells)
     p.onClose({ updated: plan.updated, added: plan.added })
   }

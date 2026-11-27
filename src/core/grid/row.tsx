@@ -64,8 +64,9 @@ function Cell<Row extends object>({
   const def = col.def
   const value = def.accessor ? def.accessor(row) : readPath(row, col.id)
   let content = renderCellContent(def, row, value, env)
-  // `id` ve `ajax` linki kendi içeriğinde çizer.
-  const href = def.primary && def.type !== 'id' && def.type !== 'ajax' ? def.href?.(row) : undefined
+  // `id` ve `ajax` linki kendi içeriğinde çizer; `cell` o içeriğin yerine geçtiği için link burada sarılır.
+  const ownLink = !def.cell && (def.type === 'id' || def.type === 'ajax')
+  const href = def.primary && !ownLink ? def.href?.(row) : undefined
   if (href)
     content = (
       <a className="dt-link dt-primary-link" href={href}>

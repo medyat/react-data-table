@@ -10,6 +10,9 @@ export class RemoteLabels {
   // ızgarayı yeniden çizer, çizim aynı id'yi yine sorardı; tıklama gibi ayrık olaydan sonra bu döngü eşzamanlı
   // dönüp sekmeyi kilitliyordu. Aramadan gelen seçenek önbelleğe yazılınca yine bulunur (önbellek önce bakılır).
   private readonly missing = new Map<string, Set<string | number>>()
+  // `match`'in bulamadığı metinler: hücrede değerdirler ama seçenek değildirler (istemci hatası, `typeIssue`).
+  // `missing`'den ayrı: `resolve`'un bulamadığı (silinmiş kayıt) ya da hata alan kimlik hata sayılmaz.
+  private readonly unmatched = new Map<string, Set<string | number>>()
   private scheduled = false
   private readonly listeners = new Set<() => void>()
   /** Her çözümde artar. */
@@ -51,6 +54,26 @@ export class RemoteLabels {
     for (const o of options) m.set(o.value, o)
     this.version++
     for (const l of this.listeners) l()
+  }
+
+  /**
+   * `match`'in bulamadığı metinler (başka sistemin kodu): hücre değeri olarak kalırlar ama kimlik değildirler, `resolve`
+   * ile sorulmazlar. Sorulsalardı ızgara kaydırıldıkça her yeni satırın metni için ayrı istek giderdi.
+   */
+  miss(columnId: string, ids: Array<string | number>) {
+    let miss = this.missing.get(columnId)
+    if (!miss) this.missing.set(columnId, (miss = new Set()))
+    let unmatched = this.unmatched.get(columnId)
+    if (!unmatched) this.unmatched.set(columnId, (unmatched = new Set()))
+    for (const id of ids) {
+      miss.add(id)
+      unmatched.add(id)
+    }
+  }
+
+  /** Değer `match`'te bulunamamış bir metin mi ("seçenek değil"). */
+  isUnmatched(columnId: string, value: unknown): boolean {
+    return !!this.unmatched.get(columnId)?.has(value as string | number)
   }
 
   private schedule() {

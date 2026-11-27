@@ -463,8 +463,10 @@ function AjaxCell<Row extends object>({
   // "Yeni kayıt" listenin son öğesi: ↓ ile ulaşılır (ızgarada Tab hücre değiştirir), altta yapışık durur. Listenin
   // içinde çizilir: dışındaki öğeye klavye gezintisi inmez.
   const creatable = !!remote.create && found !== null
+  // Kutudaki metin hücrenin seçeneğinin adıysa yeni kayda gitmez (kategori "PERDE" seçiliyken yeni kaydın adı olmasın).
+  // `match`'te bulunamayan metin ise seçenek değil, kullanıcının yazdığıdır: yeni kayıt onunla açılır.
+  const typed = text.trim() === labelOf(value) && !labels.isUnmatched(def.id, value) ? '' : text.trim()
   const create = () => {
-    const typed = text.trim() === labelOf(value) ? '' : text.trim()
     setOpen(false)
     void remote.create?.(typed).then((option) => {
       if (!option) return
@@ -548,9 +550,7 @@ function AjaxCell<Row extends object>({
               {creatable && (
                 <Combobox.Item value={CREATE} className="dt-pop-item dt-cell-create">
                   <PlusIcon size={16} aria-hidden="true" />
-                  {text.trim() && text.trim() !== labelOf(value)
-                    ? i18n.t('remote.createWith', { text: text.trim() })
-                    : i18n.t('remote.create')}
+                  {typed ? i18n.t('remote.createWith', { text: typed }) : i18n.t('remote.create')}
                   <kbd className="dt-kbd dt-cell-option-enter" aria-hidden="true">
                     ↵
                   </kbd>

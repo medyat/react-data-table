@@ -2,6 +2,7 @@
 // çevrilir, sonra plan kurulur. Dosya penceresi ve `importRows` aynı yoldan geçer.
 import type { ColumnDef, OptionDef } from '../../types/columns'
 import type { RemoteLabels } from '../../core/cells/remote-labels'
+import { matchTexts } from '../../core/cells/match-texts'
 import type { ParseEnv } from '../../core/sheet/parse'
 import { cellText, cellValue, planImport, type ImportPlan } from './match'
 import type { FileCell } from './read'
@@ -21,18 +22,14 @@ export async function resolveImport<Row extends object>(o: {
   for (const [j, col] of o.mapping.entries()) {
     const def = col === null ? undefined : o.columns[col]
     if (def?.type !== 'ajax' || !def.remote.match) continue
-    const texts = [...new Set(o.data.map((r) => cellText(r[j] ?? null).trim()).filter(Boolean))]
-    const map = new Map<string, OptionDef | null>()
-    for (let k = 0; k < texts.length; k += 100) {
-      const part = texts.slice(k, k + 100)
-      const options = await def.remote.match(part, { signal: new AbortController().signal }).catch(() => [])
-      part.forEach((text, n) => map.set(text, options[n] ?? null))
-    }
-    o.labels.seed(
-      def.id,
-      [...map.values()].filter((x): x is OptionDef => !!x),
+    found.set(
+      col!,
+      await matchTexts(
+        def,
+        o.data.map((r) => cellText(r[j] ?? null)),
+        o.labels,
+      ),
     )
-    found.set(col!, map)
   }
   return planImport({
     data: o.data,

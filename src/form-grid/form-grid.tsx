@@ -28,6 +28,7 @@ import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
 import { decimalPlaces, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
 import { RemoteLabels } from '../core/cells/remote-labels'
+import { matchTexts } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
 import { cellFillStyle, renderCellContent, type RenderEnv } from '../core/cells/render-cell'
 import { alignOf, isNumericType } from '../core/cells/specs'
@@ -327,6 +328,7 @@ export function SheetGrid<Row extends object>({
       ),
       read: store.read,
       isNew: store.isNew,
+      labels,
       i18n: ctx.i18n,
     })
 
@@ -701,17 +703,13 @@ export function SheetGrid<Row extends object>({
     for (let j = 0; j < width; j++) {
       const def = defs[at.left + j]
       if (def?.type !== 'ajax' || !def.remote.match) continue
-      const texts = [...new Set(matrix.map((m) => m[j]?.trim() ?? '').filter(Boolean))]
-      const map = new Map<string, OptionDef | null>()
-      for (let k = 0; k < texts.length; k += 100) {
-        const part = texts.slice(k, k + 100)
-        const options = await def.remote.match(part, { signal: new AbortController().signal }).catch(() => [])
-        part.forEach((t, n) => map.set(t, options[n] ?? null))
-      }
-      labels.seed(
-        def.id,
-        [...map.values()].filter((o): o is OptionDef => !!o),
-      )
+      // Eşleme hata verirse yapıştırma yapılmaz; hatayı kullanıcıya uygulamanın istemcisi söyler.
+      const map = await matchTexts(
+        def,
+        matrix.map((m) => m[j] ?? ''),
+        labels,
+      ).catch(() => null)
+      if (!map) return
       found.set(at.left + j, map)
     }
     const { skipped } = store.paste(matrix, (def, text, i, j) => {

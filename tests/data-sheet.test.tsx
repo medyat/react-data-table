@@ -468,6 +468,50 @@ describe('içe ve dışa aktarma', () => {
     await flush()
     expect(sheet.maxRows).toBe(10_000)
   })
+  it('importRows: ajax metinleri tek match çağrısıyla çözülür; bulunamayan hücre sonradan sorulmaz; hata yutulmaz', async () => {
+    const match = vi.fn(async (texts: string[]) =>
+      texts.map((t) => (t === 'T-1' ? { value: 'u-1', label: 'Tedarikçi 1' } : null)),
+    )
+    const resolve = vi.fn(async () => [])
+    const cols: Array<ColumnDef<Product>> = [
+      ...columns.slice(0, 3),
+      {
+        id: 'note',
+        header: 'Tedarikçi',
+        type: 'ajax',
+        remote: { search: async () => ({ items: [], hasMore: false }), resolve, match },
+      },
+    ]
+    render(<Harness rows={loaded} onSave={async () => {}} cols={cols} />)
+    await flush()
+    resolve.mockClear()
+    const records = Array.from({ length: 150 }, (_, i) => ({
+      code: `N-${i}`,
+      title: 'x',
+      note: i ? `YOK-${i}` : 'T-1',
+    }))
+    await act(async () => {
+      await sheet.importRows(records)
+    })
+    await flush()
+    // Sunucunun sınırına göre parçalamak uygulamanın işi: paket bir kez sorar.
+    expect(match).toHaveBeenCalledTimes(1)
+    expect(match.mock.calls[0]![0]).toHaveLength(150)
+    expect(cell(2, 3).textContent).toBe('Tedarikçi 1')
+    expect(cell(3, 3).textContent).toContain('YOK-1')
+    expect(resolve).not.toHaveBeenCalled()
+    // Eşleşmeyen metin seçim kutusundaki gibi "seçenek değil" hatasıdır: sunucuya gitmeden görünür.
+    expect(sheet.counts.errors).toBe(149)
+    expect(cell(3, 3).getAttribute('aria-invalid')).toBe('true')
+    expect(cell(2, 3).getAttribute('aria-invalid')).toBeNull()
+
+    await act(async () => sheet.reset())
+    match.mockRejectedValueOnce(new Error('429'))
+    await act(async () => {
+      await expect(sheet.importRows([{ code: 'Z-1', title: 'z', note: 'T-9' }])).rejects.toThrow('429')
+    })
+    expect(sheet.isDirty).toBe(false)
+  })
   it('clear: kaydedilip tabana katılan satırlar da gider, ızgara uygulamanın satırlarına döner', async () => {
     await open()
     await act(async () => {

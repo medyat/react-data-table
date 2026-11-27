@@ -1,7 +1,7 @@
 // FormGrid C adımı: iskelet (role=grid, satır no, boş satır, ⋯), fare ve klavyeyle seçim, Space ile yazma, geri al.
 import { Dialog } from '@base-ui/react/dialog'
 import { TrashIcon } from '@phosphor-icons/react'
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { DataTableProvider } from '../src/core/provider'
@@ -1209,6 +1209,50 @@ describe('ajax listesi', () => {
     await flush()
     expect(onChange.mock.lastCall?.[0]).toEqual([{ product: 'p9', unit: 'kg' }])
     expect(cell(0, 0).textContent).toContain('YENİ-1')
+  })
+
+  it('eşleşmeyen metinde "yeni" o metinle açar: yazılan değerdir, seçeneğin adı değil', async () => {
+    const create = vi.fn(async () => null)
+    type P = { location: string | null }
+    const cols: Array<ColumnDef<P>> = [
+      {
+        id: 'location',
+        header: 'Konum',
+        type: 'ajax',
+        remote: {
+          search: async () => ({ items: [], hasMore: false }),
+          resolve: async () => [],
+          match: async (texts) => texts.map(() => null),
+          create,
+        },
+      },
+    ]
+    function Harness() {
+      const [rows, setRows] = useState<P[]>([])
+      return (
+        <DataTableProvider locale="tr-TR">
+          <FormGrid label="Satırlar" rows={rows} columns={cols} onRowsChange={setRows} />
+        </DataTableProvider>
+      )
+    }
+    render(<Harness />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.paste(cell(0, 0), {
+      clipboardData: { getData: (t: string) => (t === 'text/plain' ? 'MERKEZ / Z-9' : '') },
+    })
+    await flush()
+    // Hücre yazmadan açılır: kutuda hücrenin metni durur.
+    fireEvent.keyDown(cell(0, 0), { key: 'F2' })
+    await flush()
+    const item = await waitFor(() => {
+      const found = [...document.querySelectorAll('[role=option]')].find((o) => o.textContent?.includes('MERKEZ / Z-9'))
+      expect(found).toBeTruthy()
+      return found!
+    })
+    fireEvent.click(item)
+    await flush()
+    expect(create).toHaveBeenCalledWith('MERKEZ / Z-9')
   })
 
   it('↓ son seçenekten "yeni"ye iner', async () => {

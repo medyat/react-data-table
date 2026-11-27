@@ -356,7 +356,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     found = null
     for (const def of options.columns) {
       const value = def.accessor ? def.accessor(row) : readPath(row, def.id)
-      const issue = cellIssue(def, value, { row, rows: s.rows, isNew: isNew(row) }, i18n)
+      const issue = cellIssue(def, value, { row, rows: s.rows, isNew: isNew(row) }, i18n, labels)
       if (issue) (found ??= new Map()).set(def.id, issue)
     }
     cache.map.set(row, found)

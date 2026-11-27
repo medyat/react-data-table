@@ -6,6 +6,7 @@ import { isEmptyValue } from '../cells/format'
 import { TYPE_SPECS } from '../cells/specs'
 import { toDate } from '../format'
 import type { I18n } from '../i18n'
+import type { RemoteLabels } from '../cells/remote-labels'
 import { fold } from './parse'
 
 export interface Issue {
@@ -39,7 +40,7 @@ export function closestOption(options: OptionDef[], value: string, locale: strin
   )
 }
 
-export function typeIssue(def: ColumnDef, value: unknown, i18n: I18n): Issue | null {
+export function typeIssue(def: ColumnDef, value: unknown, i18n: I18n, labels?: RemoteLabels): Issue | null {
   if (isEmptyValue(value)) return null
   const error = (message: string, suggest?: OptionDef): Issue => ({ level: 'error', message, suggest })
   const { t } = i18n
@@ -57,6 +58,9 @@ export function typeIssue(def: ColumnDef, value: unknown, i18n: I18n): Issue | n
       t('sheet.notAnOption', { value: String(value) }),
       closestOption(def.options, String(value), i18n.locale),
     )
+  // Yapıştırılan ya da içe aktarılan metin `match`'te bulunamadı: seçim kutusunda yanlış yazılan değer gibi.
+  if (def.type === 'ajax' && labels?.isUnmatched(def.id, value))
+    return error(t('sheet.notAnOption', { value: String(value) }))
   if (def.type === 'multiselect') {
     const bad = (Array.isArray(value) ? value : [value]).find((v) => !def.options.some((o) => o.value === v))
     if (bad !== undefined) return error(t('sheet.notAnOption', { value: String(bad) }))
@@ -69,8 +73,9 @@ export function cellIssue<Row extends object>(
   value: unknown,
   ctx: ValidationContext<Row>,
   i18n: I18n,
+  labels?: RemoteLabels,
 ): Issue | null {
-  const type = typeIssue(def as ColumnDef, value, i18n)
+  const type = typeIssue(def as ColumnDef, value, i18n, labels)
   if (type) return type
   const err = def.validate?.(value, ctx)
   if (err) return { level: 'error', message: err }
