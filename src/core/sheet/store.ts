@@ -196,19 +196,26 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
   }
 
   /** Sütun düzenlenebilir türde mi (satıra bakmadan): satır penceresinde alan olur. */
-  const isField = (col: number): boolean => {
+  const isField = (col: number, readOnly = o.readOnly): boolean => {
     const def = o.columns[col]
     return (
-      !o.readOnly &&
+      !readOnly &&
       !!def &&
       !def.accessor &&
       def.editable !== false &&
       (INLINE.has(def.type) || def.type === 'boolean' || !!def.editor?.window)
     )
   }
-  // `row` hücreden verilir: React Compiler sonucu yalnız argümanlarıyla önbelleğe alır, satır değişince yeniden sorulmalı.
-  const canEdit = (rowIndex: number, col: number, row: Row | undefined = rows[rowIndex]): boolean => {
-    if (!isField(col)) return false
+  // `row` ve `readOnly` hücreden verilir: React Compiler sonucu yalnız argümanlarıyla önbelleğe alır. Satır değişince
+  // yeniden sorulmalı; kayıt sürerken (salt okunur) gelen satır kayıt bitince aynı nesneyle çizilir, kilit önbellekte
+  // kalmamalı.
+  const canEdit = (
+    rowIndex: number,
+    col: number,
+    row: Row | undefined = rows[rowIndex],
+    readOnly: boolean = !!o.readOnly,
+  ): boolean => {
+    if (!isField(col, readOnly)) return false
     const def = o.columns[col]!
     if (typeof def.editable !== 'function') return true
     // Boş satır: henüz satır yok, sütunun kuralı boş nesneyle sorulur.

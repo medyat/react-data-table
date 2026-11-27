@@ -260,6 +260,18 @@ describe('satır sonuçları', () => {
     expect(sheet.result).toEqual({ created: 1, updated: 0, failed: 0 })
     expect(sheet.saving).toBeNull()
   })
+  // Kayıt sürerken ızgara salt okunurdur; sonuç o sırada geldiği için hücre yeni satırı kilitli çizer. Kayıt bitince
+  // aynı satır nesnesiyle yeniden çizilen hücre o kilidi önbellekten okumamalı (React Compiler).
+  it('updated: kaydedilen satırın hücreleri kayıt bitince yeniden yazılabilir', async () => {
+    const onSave = vi.fn(async ({ rows }: SheetChanges<Product>) => {
+      sheet.applyResult(rows.map((c) => ({ id: c.id, status: 'updated' as const, row: { ...c.row } })))
+    })
+    await open(onSave)
+    await write(0, 2, '11')
+    await save()
+    expect(sheet.saving).toBeNull()
+    expect(cell(0, 2).hasAttribute('aria-readonly')).toBe(false)
+  })
   it('error: alan hatası hücrede, görünüm Hatalılar, şerit; hücre düzenlenince sunucu hatası kalkar', async () => {
     const onSave = vi.fn(async ({ rows }: SheetChanges<Product>) => {
       sheet.applyResult(rows.map((c) => ({ id: c.id, status: 'error' as const, fieldErrors: { title: 'Reddedildi' } })))

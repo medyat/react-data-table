@@ -222,6 +222,11 @@ export interface BaseColumn<Row, V = unknown> {
   /** Varsayılan true; fonksiyon satıra göre kilitler. */
   editable?: boolean | ((row: Row, ctx: { isNew: boolean }) => boolean)
   /**
+   * Kilitli hücrenin nedeni (R46): hücrenin üstünde tooltip olur. Yalnız `editable` hücreyi kilitlediğinde okunur;
+   * fonksiyon satıra göre söyler, boş dönerse tooltip yok.
+   */
+  lockedHint?: string | ((row: Row, ctx: { isNew: boolean }) => string | null | undefined)
+  /**
    * Başlıkta yıldız. İstemcide hata üretmez: zorunluluğu sunucu söyler. Fonksiyon satıra göre zorunlu kılar
    * (çıkış konumu yalnız stok takipli satırda): başlık yıldız taşımaz, hücre `aria-required` taşır.
    */

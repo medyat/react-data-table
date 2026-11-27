@@ -103,7 +103,13 @@ function GridCell<Row extends object>({
   const state = useSyncExternalStore(store.subscribe, () => store.cellState(index, colIndex))
   const def = col.def
   const value = row ? (def.accessor ? def.accessor(row) : store.read(index, def)) : null
-  const editable = store.canEdit(index, colIndex, row)
+  const editable = store.canEdit(index, colIndex, row, showing)
+  const lockedTip =
+    !editable && row && def.lockedHint
+      ? typeof def.lockedHint === 'function'
+        ? (def.lockedHint(row, { isNew: store.isNew(index) }) ?? undefined)
+        : def.lockedHint
+      : undefined
   const cls = [
     'dt-cell',
     `is-${alignOf(def)}`,
@@ -153,6 +159,7 @@ function GridCell<Row extends object>({
       role="gridcell"
       aria-selected={state & (CELL.selected | CELL.active) ? true : undefined}
       aria-readonly={editable ? undefined : true}
+      data-dt-tip={lockedTip || undefined}
       aria-required={row && typeof def.required === 'function' && def.required(row) ? true : undefined}
       aria-invalid={issue?.level === 'error' ? true : undefined}
       aria-describedby={tipId}

@@ -106,6 +106,18 @@ describe('FormGrid iskeleti', () => {
     expect(cell(0, 0).getAttribute('aria-readonly')).toBe('true')
     expect(cell(2, 0).hasAttribute('aria-readonly')).toBe(false)
   })
+  it('kilitli hücre nedenini tooltip olarak taşır (lockedHint); açık hücre taşımaz', async () => {
+    const locked: Array<ColumnDef<Line>> = [
+      { ...columns[0]!, lockedHint: (row) => `${row.code} kayıtlı, ürünü değişmez` },
+      { ...columns[1]!, editable: false, lockedHint: 'Miktar sunucudan gelir' },
+    ]
+    render(<FormGrid label="Satırlar" rows={initial} columns={locked} onRowsChange={() => {}} />)
+    await flush()
+    expect(cell(0, 0).dataset.dtTip).toBe('A kayıtlı, ürünü değişmez')
+    expect(cell(1, 1).dataset.dtTip).toBe('Miktar sunucudan gelir')
+    // Boş satır yazılabilir: neden yok.
+    expect(cell(2, 0).dataset.dtTip).toBeUndefined()
+  })
 })
 
 describe('seçim ve klavye', () => {

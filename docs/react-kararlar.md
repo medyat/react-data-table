@@ -571,6 +571,13 @@ oturunca çıkar.
 - Satırları `rows` tabanına koymak yeni satır yerine kayıtlı satır sayılmalarına yol açardı; eşlemeyi uygulamada
   yazmak paketin içe aktarma kurallarını kopyalardı.
 
+## R46 · Kilitli hücrenin nedeni (`lockedHint`)
+
+- `editable` hücreyi kilitlediğinde `lockedHint` (metin ya da `(row, { isNew })` fonksiyonu) hücrenin tooltip'i olur:
+  kullanıcı neden yazamadığını hücrenin üstünde görür (Swors lot ızgarası: "3 konumda; miktar toplu stok ekranında").
+  Tek tooltip kökten dinler (`data-dt-tip`), hücre başına bileşen yok. Kilitli hücrede kesilmiş metnin tooltip'i yerine
+  neden çıkar: değer zaten hücrede okunur. DataSheet'in anahtar kilidi sütunun `lockedHint`'ini taşır. Vue'da yok.
+
 ## Yol haritası
 
 Vue 10-roadmap'in liste fazları, aynı kabul kriterleriyle:
