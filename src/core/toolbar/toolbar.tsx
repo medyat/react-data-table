@@ -11,7 +11,9 @@ import { useDataTableContext } from '../provider'
 import { fitActions } from './fit'
 import { SearchBox } from './search-box'
 
-export type ToolbarSize = 'full' | 'narrow' | 'phone'
+import type { CardSize } from '../grid/use-card-size'
+
+export type ToolbarSize = CardSize
 export interface ToolbarHandle {
   /** `/` kısayolu: dar kartta önce aramayı açar. */
   focusSearch: () => void

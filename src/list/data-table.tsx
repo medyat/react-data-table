@@ -38,11 +38,7 @@ import { StateMessage } from '../core/states/state-message'
 import { DisplayPopover } from '../core/toolbar/display-popover'
 import { MoreMenu } from '../core/toolbar/more-menu'
 import { PhoneMoreSheet } from '../core/toolbar/phone-more-sheet'
-import { Toolbar, type ToolbarHandle, type ToolbarSize } from '../core/toolbar/toolbar'
-import { ConfirmDialog } from '../core/ui/confirm-dialog'
-import { nameError } from '../core/views/model'
-import { ViewDialog, type ViewSummary } from '../core/views/view-dialog'
-import { ViewMenu } from '../core/views/view-menu'
+import { Toolbar, type ToolbarHandle } from '../core/toolbar/toolbar'
 import type { ColumnDef } from '../types/columns'
 import type {
   BulkAction,
@@ -53,11 +49,14 @@ import type {
   RowReorder,
   ToolbarAction,
 } from '../types/list'
-import type { FilterCondition, QueryWithoutPage } from '../types/query'
-import type { View, ViewState } from '../types/views'
+import type { QueryWithoutPage } from '../types/query'
 import { BulkBar } from './bulk-bar'
 import { Footer, type Freshness } from './footer'
 import { useChips } from './use-chips'
+import { useCount } from './use-count'
+import { ListViewMenu, ViewDialogs, useViewControls } from './view-controls'
+import { useAnnouncer } from './use-announcer'
+import { useCardSize } from '../core/grid/use-card-size'
 import { isFilterable, isSearchable, isSortable } from './use-list-table'
 import type { DataTableInstance } from './use-data-table'
 import { useLoadState } from './use-load-state'
@@ -233,49 +232,7 @@ export function DataTable<Row extends object>({
   // Görünümler (04 §7): menü, Save as new view / Rename dialog'u, silme onayı. Görünüm uygulanınca açık çip taslağı kalkar.
   const vw = table.views
   const hasViews = toolbar === 'auto' && vw.hasViews
-  const [viewMenuOpen, setViewMenuOpen] = useState(false)
-  const [viewDialog, setViewDialog] = useState<{
-    key: number
-    mode: 'create' | 'rename'
-    name: string
-    state: ViewState
-    summary: ViewSummary | null
-    view?: View
-    /** Mevcut düzenleme yeni görünüme taşınır (Save as new / New view); Duplicate'te aktif görünümün taslağı kalır. */
-    fromCurrent: boolean
-  } | null>(null)
-  const [confirmDelete, setConfirmDelete] = useState<View | null>(null)
-  const current = (): ViewState => ({ filters: q.filters, sort: q.sort, columns: table.layout.state() })
-  const viewSummary = (s: ViewState): ViewSummary => {
-    const lead = s.sort[0]
-    const more = s.sort.length > 1 ? ` +${s.sort.length - 1}` : ''
-    const pinned = [...s.columns.pinned.left, ...s.columns.pinned.right].map(headerOf).join(', ')
-    return {
-      filters: s.filters.map((f) => headerOf(f.column)).join(' · ') || i18n.t('common.empty'),
-      sort: lead ? `${headerOf(lead.column)} ${lead.dir === 'asc' ? '↑' : '↓'}${more}` : i18n.t('common.empty'),
-      columns: [
-        i18n.t('views.columnsSummary', { shown: s.columns.visible.length, total: table.columns.length }),
-        ...(pinned ? [i18n.t('views.pinnedSummary', { name: pinned })] : []),
-      ].join(' · '),
-    }
-  }
-  /** Save as new view / Save as my view / New view: mevcut durum, ad boş. Duplicate: kaynağın kayıtlı durumu, "{ad} copy". */
-  const openSaveAs = (view?: View) => {
-    const state = view ? table.resolveView(view) : current()
-    setViewDialog({
-      key: (viewDialog?.key ?? 0) + 1,
-      mode: 'create',
-      name: view ? i18n.t('views.copyName', { name: view.name }) : '',
-      state,
-      summary: viewSummary(state),
-      view,
-      fromCurrent: !view,
-    })
-  }
-  const selectView = (id: string) => {
-    chips.setEditing(null)
-    vw.select(id)
-  }
+  const views = useViewControls({ table, i18n, onLeave: () => chips.setEditing(null) })
 
   // Seçim ve expand (05 §6–7): seçim tabloda (sorgu değişince temizlenir), açık detaylar burada aynı kuralla.
   const rowKeys = rows.map(table.rowId).join('\u0000')
@@ -306,7 +263,7 @@ export function DataTable<Row extends object>({
           el.id.endsWith(`-sub-${id}`),
         )
         const count = sub ? sub.querySelectorAll('[role="row"], tr').length : 0
-        setSeen((s) => ({ ...s, text: i18n.t('sr.expanded', { label: primaryLabel(row), count }) }))
+        announcer.say(i18n.t('sr.expanded', { label: primaryLabel(row), count }))
       })
   }
   // Yeni veride olmayan anahtarlar düşer (05 §12): refresh'te kalan satırların seçimi ve açıklığı korunur. Seçim tablonun
@@ -351,26 +308,7 @@ export function DataTable<Row extends object>({
     }
   }
 
-  // Count total (05 §8): sonuç arama/filtre/sıralama değişene kadar geçerli; değişince bekleyen sayım iptal edilir.
-  const countKey = JSON.stringify([q.search, q.filters, q.sort])
-  const [counted, setCounted] = useState<{ key: string; total: number; at: Date } | null>(null)
-  const [counting, setCounting] = useState<string | null>(null)
-  const countCtl = useRef<AbortController | null>(null)
-  useEffect(() => () => countCtl.current?.abort(), [countKey])
-  const count = () => {
-    if (!table.count) return
-    countCtl.current?.abort()
-    const ctl = new AbortController()
-    countCtl.current = ctl
-    setCounting(countKey)
-    const { search, filters, sort, fields } = q
-    table
-      .count({ search, filters, sort, fields }, ctl.signal)
-      .then((n) => !ctl.signal.aborted && setCounted({ key: countKey, total: n, at: new Date() }))
-      .catch(() => {})
-      .finally(() => !ctl.signal.aborted && setCounting(null))
-  }
-  const countedNow = counted?.key === countKey ? counted : null
+  const { count, counting, counted: countedNow } = useCount(table)
   const total = server ? (result?.data?.total ?? countedNow?.total) : table.total
   const page = server ? load.page : q.page
   const hasMore = server ? !!result?.data?.hasMore : page.number * page.size < (table.total ?? 0)
@@ -403,62 +341,27 @@ export function DataTable<Row extends object>({
   const sortable = new Set(table.columns.filter(isSortable).map((c) => c.id as string))
   const headerOf = (id: string) => nameOf(table.columns.find((c) => c.id === id)) ?? id
 
-  // Ekran okuyucu (08 §5): tek polite bölge; son değişen olay okunur. İlk çizimde duyuru yok.
-  const first = q.sort[0]
-  const said = {
+  const announcer = useAnnouncer({
     view: table.state.view ?? '',
-    filters: JSON.stringify(q.filters),
-    sort: JSON.stringify(q.sort),
-    loaded: `${load.updatedAt?.getTime() ?? 0}|${rows.length}`,
-    total: countedNow ? countedNow.at.getTime() : 0,
+    viewName: vw.active?.name,
+    filters: q.filters,
+    sort: q.sort,
+    loadedAt: load.updatedAt,
+    loading: load.pending,
+    rows: rows.length,
+    counted: countedNow,
     selected: selectedRows.length,
-  }
-  const [seen, setSeen] = useState({ ...said, text: '' })
-  let polite = seen.text
-  if (
-    seen.view !== said.view ||
-    seen.filters !== said.filters ||
-    seen.sort !== said.sort ||
-    seen.loaded !== said.loaded ||
-    seen.total !== said.total ||
-    seen.selected !== said.selected
-  ) {
-    if (seen.view !== said.view && vw.active) polite = i18n.t('sr.view', { name: vw.active.name })
-    else if (seen.selected !== said.selected && said.selected > 0)
-      polite = i18n.t('selection.selected', { count: said.selected })
-    else if (seen.filters !== said.filters) polite = filterNews(JSON.parse(seen.filters) as FilterCondition[]) ?? polite
-    else if (seen.total !== said.total && countedNow)
-      polite = i18n.t('sr.total', { count: fmt.int(countedNow.total), entity })
-    else if (seen.sort !== said.sort && first)
-      polite = i18n.t('sr.sorted', { column: headerOf(first.column), dir: i18n.t(`sr.${first.dir}`) })
-    else if (seen.loaded !== said.loaded && !load.pending) polite = i18n.t('sr.loaded', { count: rows.length })
-    setSeen({ ...said, text: polite })
-  }
-
-  /** Eklenen ya da değişen filtre özetiyle, kaldırılan adıyla okunur (08 §5). */
-  function filterNews(before: FilterCondition[]): string | undefined {
-    const prev = new Map(before.map((f) => [f.column, JSON.stringify(f)]))
-    const changed = q.filters.find((f) => defs.has(f.column) && prev.get(f.column) !== JSON.stringify(f))
-    if (changed)
-      return i18n.t('sr.filterAdded', { summary: `${headerOf(changed.column)} ${summaryOf(changed).text}`.trim() })
-    const gone = before.find((f) => !q.filters.some((n) => n.column === f.column))
-    return gone && i18n.t('sr.filterRemoved', { column: headerOf(gone.column) })
-  }
+    entity,
+    i18n,
+    fmt,
+    headerOf,
+    describe: (f) => (defs.has(f.column) ? `${headerOf(f.column)} ${summaryOf(f).text}`.trim() : null),
+  })
 
   // Daralma eşikleri kartın kendi genişliğinden (05 §3): ≥1024 arama kutusu, 640–1023 arama ikonu, <640 telefon (Faz 7);
   // eylem düğmeleri ayrıca sığdıkları kadar çizilir (R25).
   const root = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(1440)
-  useLayoutEffect(() => {
-    const el = root.current
-    if (!el) return
-    const measure = () => setWidth(el.clientWidth || 1440)
-    measure()
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    ro?.observe(el)
-    return () => ro?.disconnect()
-  }, [])
-  const size: ToolbarSize = width >= 1024 ? 'full' : width >= 640 ? 'narrow' : 'phone'
+  const size = useCardSize(root)
   const phone = size === 'phone'
   // `layout` her çizimde yeni nesne; setter kararlı.
   const { setPhone } = table.layout
@@ -497,10 +400,10 @@ export function DataTable<Row extends object>({
       return
     }
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 's' || e.key === 'S')) {
-      if (!shortcuts || !vw.edited || !vw.canSave || viewDialog) return
+      if (!shortcuts || !vw.edited || !vw.canSave || views.dialog) return
       e.preventDefault()
       if (vw.writable(vw.active)) void vw.saveChanges()
-      else openSaveAs()
+      else views.openSaveAs()
       return
     }
     if (!shortcuts || e.ctrlKey || e.metaKey || e.altKey || typing) return
@@ -516,7 +419,7 @@ export function DataTable<Row extends object>({
       refetch()
     } else if ((e.key === 'v' || e.key === 'V') && hasViews) {
       e.preventDefault()
-      setViewMenuOpen(true)
+      views.setMenuOpen(true)
     }
   })
   useEffect(() => {
@@ -651,43 +554,7 @@ export function DataTable<Row extends object>({
           <Toolbar
             ref={toolbarRef}
             size={size}
-            view={
-              hasViews && (
-                <ViewMenu
-                  sections={vw.sections}
-                  active={vw.active}
-                  edited={vw.edited}
-                  hasDraft={vw.hasDraft}
-                  defaultId={prefs.prefs.defaultViewId}
-                  canSave={vw.canSave}
-                  canWrite={vw.writable(vw.active)}
-                  open={viewMenuOpen}
-                  onOpenChange={setViewMenuOpen}
-                  onSelect={selectView}
-                  onSaveChanges={() => void vw.saveChanges()}
-                  onSaveAs={() => openSaveAs()}
-                  onDiscard={() => {
-                    chips.setEditing(null)
-                    vw.discard()
-                  }}
-                  onRename={(view) =>
-                    setViewDialog({
-                      key: (viewDialog?.key ?? 0) + 1,
-                      mode: 'rename',
-                      name: view.name,
-                      state: current(),
-                      summary: null,
-                      view,
-                      fromCurrent: false,
-                    })
-                  }
-                  onDuplicate={openSaveAs}
-                  onSetDefault={vw.setDefault}
-                  onDelete={setConfirmDelete}
-                  sheet={phone}
-                />
-              )
-            }
+            view={hasViews && <ListViewMenu c={views} defaultId={prefs.prefs.defaultViewId} sheet={phone} />}
             search={hasSearch ? q.search : null}
             searchPlaceholder={searchPlaceholder ?? i18n.t('toolbar.search', { entity })}
             onSearch={table.setSearch}
@@ -911,7 +778,7 @@ export function DataTable<Row extends object>({
         hasMore={hasMore}
         total={total}
         countable={server && !!table.count}
-        counting={counting === countKey}
+        counting={counting}
         countedAt={countedNow?.at ?? null}
         busy={busy}
         firstLoad={load.skeleton && !hasRows}
@@ -947,32 +814,13 @@ export function DataTable<Row extends object>({
         </Suspense>
       )}
       <span className="dt-sr-only" aria-live="polite">
-        {polite}
+        {announcer.text}
       </span>
       <span className="dt-sr-only" aria-live="assertive">
         {load.errorKind === 'error' ? `${i18n.t('state.errorTitle', { entity })} ${i18n.t('state.tryAgain')}` : ''}
       </span>
       <DelegatedTooltip root={root} />
-      {viewDialog && (
-        <ViewDialog
-          key={viewDialog.key}
-          open
-          onOpenChange={(o) => !o && setViewDialog(null)}
-          mode={viewDialog.mode}
-          name={viewDialog.name}
-          summary={viewDialog.summary}
-          validate={(name) =>
-            nameError(name, vw.all, locale, viewDialog.mode === 'rename' ? viewDialog.view?.id : undefined)
-          }
-          onSave={({ name, makeDefault }) => {
-            if (viewDialog.mode === 'rename' && viewDialog.view) void vw.rename(viewDialog.view.id, name)
-            else {
-              chips.setEditing(null)
-              void vw.create({ name, state: viewDialog.state, makeDefault, fromCurrent: viewDialog.fromCurrent })
-            }
-          }}
-        />
-      )}
+      <ViewDialogs c={views} i18n={i18n} locale={locale} />
       {columnsUsed && (
         <Suspense fallback={null}>
           <ColumnsDialog
@@ -984,15 +832,6 @@ export function DataTable<Row extends object>({
           />
         </Suspense>
       )}
-      <ConfirmDialog
-        open={!!confirmDelete}
-        onOpenChange={(o) => !o && setConfirmDelete(null)}
-        title={i18n.t('views.delete.title', { name: confirmDelete?.name ?? '' })}
-        body={i18n.t('views.delete.body')}
-        confirmLabel={i18n.t('views.delete')}
-        danger
-        onConfirm={() => confirmDelete && void vw.remove(confirmDelete.id)}
-      />
     </div>
   )
 }
