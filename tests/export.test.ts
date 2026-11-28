@@ -69,6 +69,15 @@ describe('plainText', () => {
     // Eksi düz tire: Excel U+2212'yi eksi saymaz, sayıyı metin olarak yapıştırırdı.
     expect(plainText(balance, rows[0]!, '-1200.5', en)).toBe('-1,200.50')
   })
+  it('sütunun hanesinden uzun değer kısalmaz: kopyalanıp geri yapıştırılan değer aynı kalır', () => {
+    const price: ColumnDef<P> = { id: 'price', header: 'F', type: 'decimal', decimalPlaces: 2 }
+    const total: ColumnDef<P> = { id: 'price', header: 'T', type: 'currency', currency: 'TRY' }
+    const rate: ColumnDef<P> = { id: 'price', header: 'O', type: 'percentage' }
+    expect(plainText(price, rows[0]!, '12.3456', en)).toBe('12.3456')
+    expect(plainText(price, rows[0]!, '12.5', en)).toBe('12.50')
+    expect(plainText(total, rows[0]!, '1200.125', en)).toBe('1,200.125')
+    expect(plainText(rate, rows[0]!, '18.5', en)).toBe('18.5%')
+  })
   it('tarih ISO gün, tarih-saat yerel ve bölgesiz ISO: Excel her bölgede tarih olarak tanır', () => {
     const at: ColumnDef<P> = { id: 'at' as keyof P, header: 'At', type: 'datetime' }
     const due: ColumnDef<P> = { id: 'due', header: 'Due', type: 'date' }

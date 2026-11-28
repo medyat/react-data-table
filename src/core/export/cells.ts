@@ -10,6 +10,7 @@ import {
   type FormatEnv,
 } from '../cells/format'
 import { toDate } from '../format'
+import { isDecimalValue, toDecimal } from '../format/decimal'
 import { isoDay } from '../filters/model'
 import { localDateTime } from '../sheet/parse'
 
@@ -19,17 +20,26 @@ import { localDateTime } from '../sheet/parse'
  */
 const asciiMinus = (s: string): string => s.replace(/\u2212/g, '-')
 
+const digitsOf = (def: ColumnDef, value: unknown): number => {
+  const v = decimalOf(value)
+  return Math.max(decimalPlaces(def), isDecimalValue(v) ? toDecimal(v).decimalPlaces() : 0)
+}
+
 export function plainText<Row extends object>(def: ColumnDef<Row>, row: Row, value: unknown, env: FormatEnv): string {
   // Şifre ızgaradan çıkmaz: kopyaya, CSV'ye ve Excel'e boş yazılır.
   if (isEmptyValue(value) || def.type === 'password') return ''
   switch (def.type) {
     // İşaret her zaman yazılır: `signDisplay: 'never'` yalnız ekranındır, kopyalanan değer geri yapıştırılınca aynı kalmalı.
     // Eksi düz tiredir: Excel U+2212'yi eksi saymaz, sayıyı metin olarak yapıştırır.
+    // Sütunun hanesinden uzun değer kısalmaz: kopya geri yapıştırılınca değer değişmemeli.
     case 'currency':
-      return asciiMinus(env.fmt.decimal(decimalOf(value), decimalPlaces(def)))
-    case 'int':
+      return asciiMinus(env.fmt.decimal(decimalOf(value), digitsOf(def, value), 'auto', decimalPlaces(def)))
     case 'decimal':
-    case 'percentage':
+    case 'percentage': {
+      const wide = { ...def, decimalPlaces: digitsOf(def, value), minDecimalPlaces: minDecimalPlaces(def) }
+      return asciiMinus(formatCell({ ...wide, signDisplay: 'auto' }, row, value, env))
+    }
+    case 'int':
       return asciiMinus(formatCell({ ...def, signDisplay: 'auto' }, row, value, env))
     // ISO: Excel her bölge ayarında tarih olarak tanır. Tarih-saat yerel ve bölgesizdir (kullanıcının gördüğü saat).
     case 'date':
