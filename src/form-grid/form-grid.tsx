@@ -37,6 +37,7 @@ import { withFill } from '../core/grid/row'
 import { DelegatedTooltip } from '../core/grid/tooltip'
 import { mac, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
+import { isCoarsePointer } from '../core/interaction/coarse-pointer'
 import { GridContextMenu } from './grid-menu'
 import { FindBar, useFind } from './find'
 import { useSheetClipboard } from './use-sheet-clipboard'
@@ -340,7 +341,7 @@ export function SheetGrid<Row extends object>({
   }, [store])
 
   // Dokunmatik ekranda hücre içi düzenleme yok (form-grid.md §4); satır penceresi kapalıysa ızgara masaüstündeki gibi.
-  const [touch] = useState(() => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches)
+  const [touch] = useState(isCoarsePointer)
   const phone = touch && rowDialog
   // Açık satır penceresi: satır sırası, `rows.length` yeni satır.
   const [rowAt, setRowAt] = useState<number | null>(null)

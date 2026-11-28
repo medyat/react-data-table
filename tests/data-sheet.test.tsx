@@ -2,7 +2,7 @@
 // satır sonuçları, hatalı satır onayı, anahtar tekrarı, görünümün listeye yerleşmesi ve tabanın yenilenmesi.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DataTableProvider } from '../src/core/provider'
 import { DataSheet } from '../src/data-sheet/data-sheet'
 import { mergeView, useDataSheet, type DataSheetInstance } from '../src/data-sheet/use-data-sheet'
@@ -379,6 +379,31 @@ describe('uygulamanın araç çubuğu için komutlar', () => {
     await act(async () => sheet.undo())
     expect(sheet.isDirty).toBe(false)
     expect(sheet.canRedo).toBe(true)
+  })
+})
+
+describe('dokunmatik', () => {
+  it('düzenlemeyi giriş aygıtı kapatır, pencere genişliği değil: dar fareli pencerede düzenlenir, dokunmatikte salt okunur', async () => {
+    const media = window.matchMedia
+    const width = window.innerWidth
+    onTestFinished(() => {
+      window.matchMedia = media
+      window.innerWidth = width
+    })
+    let coarse = false
+    window.matchMedia = ((q: string) => ({
+      matches: coarse && q === '(pointer: coarse)',
+      media: q,
+    })) as typeof window.matchMedia
+    window.innerWidth = 700
+    await open()
+    expect(sheet.phone).toBe(false)
+    expect(sheet.readOnly).toBe(false)
+    cleanup()
+    coarse = true
+    await open()
+    expect(sheet.phone).toBe(true)
+    expect(sheet.readOnly).toBe(true)
   })
 })
 

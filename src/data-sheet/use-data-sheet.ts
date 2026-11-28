@@ -20,6 +20,7 @@ import { readPath } from '../core/columns/read-path'
 import { useDataTableContext } from '../core/provider'
 import { createSheetStore, same, writePath, type SheetStore } from '../core/sheet/store'
 import { cellIssue, type Issue } from '../core/sheet/validate'
+import { isCoarsePointer } from '../core/interaction/coarse-pointer'
 import { useParseEnv } from '../core/sheet/use-parse-env'
 import { resolveImport, toFileCell } from './import/apply'
 
@@ -102,9 +103,9 @@ export interface DataSheetInstance<Row extends object> {
   saving: { total: number; done: number } | null
   /** Son kaydın sonucu; sonraki değişiklikte kalkar. */
   result: SaveSummary | null
-  /** Telefon, yükleme ya da kayıt: düzenleme kapalı. */
+  /** Dokunmatik, yükleme ya da kayıt: düzenleme kapalı. */
   readOnly: boolean
-  /** Telefonda salt okunur (D14); açılışta karar verilir. */
+  /** Dokunmatik ekran (`pointer: coarse`): salt okunur (D14); pencere genişliğine bakılmaz. Açılışta karar verilir. */
   phone: boolean
   /**
    * Liste tablosunun Sütunlar penceresini açar: göster / gizle ve sıra. Anahtar başta kilitli, `required` gizlenemez;
@@ -222,9 +223,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   })
   const [labels] = useState(() => new RemoteLabels())
   const opener = useRef<HTMLElement | null>(null)
-  const [store] = useState(() =>
-    createSheetStore<Row>({ rows: state.rows, columns, onRowsChange: () => {} }),
-  )
+  const [store] = useState(() => createSheetStore<Row>({ rows: state.rows, columns, onRowsChange: () => {} }))
 
   // Uygulama `rows`'u yeniledi (sayfa sayfa yükleme, kayıttan sonra tazeleme): tabana katılır, taslaklar kalır.
   let s = state
@@ -339,10 +338,9 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   }
   const maxRows = Math.min(options.maxRows ?? MAX_ROWS, MAX_ROWS)
 
-  // Telefonda salt okunur (D14); karar açılışta verilir, pencere sonradan daralınca düzenleme kapanmaz.
-  const [phone] = useState(
-    () => typeof matchMedia === 'function' && (matchMedia('(pointer: coarse)').matches || innerWidth < 768),
-  )
+  // Dokunmatikte salt okunur (D14): parmakla hücre düzenlenmez. Pencere genişliğine bakılmaz: dar masaüstü penceresinde
+  // fare vardır, ızgara yatay kayar.
+  const [phone] = useState(isCoarsePointer)
   const readOnly = phone || !!options.loading || !!s.saving
 
   // İstemci kuralları satır nesnesine göre önbellekte: hücre onayı yalnız değişen satırı yeniden doğrular (Vue 07 §18).
