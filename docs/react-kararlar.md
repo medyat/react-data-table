@@ -566,10 +566,12 @@ oturunca çıkar.
   çözülür; görünen alan sütunları yazılır (§6). Kayıtların doldurduğu gizli sütun önce açılır: gizli sütun
   değişikliğe girmez, kullanıcı gönderileni görür (Swors: kasa bakiyesi). Store sütunlarını çizimde aldığı için yazma
   açılışın çiziminden sonradır; testte `importRows` `act` içinde beklenmez. Vue'da karşılığı yok.
-- İçe aktarmada (pencere ve `importRows`) bir hücrenin kilidi (`editable(row)`) satırın aynı içe aktarmada önce yazılan
-  alanlarıyla sorulur: kayıt türü ve türe bağlı hedefi birlikte getirir (Swors fiyat kuralı: Kime "Cari" + cari kodu).
-  Eski satıra sorulsa yeni satırın hedefi hep kilitli kalır ve sessizce düşerdi. Hücreler sütun sırasıyla yazılır; kilidi
-  belirleyen sütun hedefinden solda olmalıdır.
+- Bir hücrenin kilidi (`editable(row)`) her yazmada (hücre, yapıştırma, doldurma, içe aktarma, satır penceresi) tek
+  yerde, store'un `write`'ında, satırın o işlem bittiğindeki hâline sorulur: kayıt türü ve türe bağlı hedef birlikte
+  gelir (Swors fiyat kuralı: Kime "Cari" + cari kodu). Eski satıra sorulsa hedef kilitli kalır ve sessizce düşerdi;
+  yazılırken sorulsa sonuç sütun sırasına bağlı olurdu. Önce yapıştırma eski satıra, içe aktarma yazılmış hâle, pencere
+  kayıtlı satıra soruyordu; aynı veri üç yoldan farklı yazılıyordu (2026-11-28). Satır penceresi alanın kilidini taslağa
+  sorar; Tamam taslağı olduğu gibi yazar, `onChange` yeniden hesaplanmaz (taslakta bir kez çalıştı).
 - Satırları `rows` tabanına koymak yeni satır yerine kayıtlı satır sayılmalarına yol açardı; eşlemeyi uygulamada
   yazmak paketin içe aktarma kurallarını kopyalardı.
 

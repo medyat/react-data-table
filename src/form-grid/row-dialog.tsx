@@ -111,7 +111,7 @@ function RowForm<Row extends object>({ store, defs, index, labels, issues, onInd
       label: columnName(def),
       hint: def.hint,
       required: typeof def.required === 'function' ? def.required(draft) : !!def.required,
-      disabled: !store.canEdit(index, col),
+      disabled: !store.canEdit(index, col, draft),
       error: issue?.message,
       value,
       onChange: (v, option) => change(col, v, option),

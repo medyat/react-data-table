@@ -780,4 +780,46 @@ describe('içe aktarma kilidi', () => {
     ).toBe(true)
     expect(rows).toEqual([{ kind: 'y', target: null }, { kind: 'x', target: 'C-1' }, { kind: 'y' }])
   })
+  it('yapıştırma içe aktarmayla aynı karar verir: türü ve hedefi birlikte getiren satırda hedef yazılır', () => {
+    let rows: R[] = [{ kind: 'y', target: null }]
+    const store = createSheetStore<R>({ rows, columns, onRowsChange: (next) => (rows = next) })
+    store.focus({ row: 0, col: 0 })
+    store.paste([['x', 'C-1']], (_def, text) => text)
+    expect(rows).toEqual([{ kind: 'x', target: 'C-1' }])
+  })
+  it('kilit satırın işlem sonundaki hâline sorulur: kilidi açan sütun sağda olsa da hedef yazılır', () => {
+    const reversed = [...columns].reverse()
+    let rows: R[] = [{ kind: 'y', target: null }]
+    const store = createSheetStore<R>({ rows, columns: reversed, onRowsChange: (next) => (rows = next) })
+    store.importCells([
+      { row: 0, col: 0, value: 'C-1' },
+      { row: 0, col: 1, value: 'x' },
+    ])
+    expect(rows).toEqual([{ kind: 'x', target: 'C-1' }])
+  })
+  it('satır penceresi: kilit taslağa sorulur; Tamam taslağı olduğu gibi yazar', () => {
+    let rows: R[] = [{ kind: 'y', target: null }]
+    const store = createSheetStore<R>({ rows, columns, onRowsChange: (next) => (rows = next) })
+    const draft = { kind: 'x', target: 'C-1' }
+    expect(store.canEdit(0, 1, draft)).toBe(true)
+    store.setRow(0, draft)
+    expect(rows).toEqual([draft])
+  })
+})
+
+describe('satır penceresinin Tamam\'ı', () => {
+  type R = { title: string | null; product: string | null }
+  // Ürün seçilince Ad üründen gelir; Ad sütunu Ürün'den önce.
+  const columns: Array<ColumnDef<R>> = [
+    { id: 'title', header: 'Ad', type: 'string' },
+    { id: 'product', header: 'Ürün', type: 'string', onChange: () => ({ title: 'ÜRÜNÜN ADI' }) },
+  ]
+  it('onChange taslakta bir kez çalışır: kullanıcının sonra yazdığı Ad, Tamam\'da ürünün adıyla ezilmez', () => {
+    let rows: R[] = [{ title: null, product: null }]
+    const store = createSheetStore<R>({ rows, columns, onRowsChange: (next) => (rows = next) })
+    const picked = store.preview(rows[0]!, 1, 'P-1')
+    expect(picked.title).toBe('ÜRÜNÜN ADI')
+    store.setRow(0, store.preview(picked, 0, 'BENİM ADIM'))
+    expect(rows).toEqual([{ title: 'BENİM ADIM', product: 'P-1' }])
+  })
 })

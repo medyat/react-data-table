@@ -925,6 +925,32 @@ describe('satır penceresi (§7)', () => {
     return screen.getByRole('dialog')
   }
 
+  it('pencerede kilit taslağa sorulur: türü değiştirmek türe bağlı alanı hemen açar', async () => {
+    type K = { kind: string | null; target: string | null }
+    const cols: Array<ColumnDef<K>> = [
+      { id: 'kind', header: 'Tür', type: 'string' },
+      { id: 'target', header: 'Hedef', type: 'string', editable: (r) => r.kind === 'x' },
+    ]
+    const onRows = vi.fn()
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid label="Satırlar" rows={[{ kind: 'y', target: null }]} columns={cols} onRowsChange={onRows} />
+      </DataTableProvider>,
+    )
+    await flush()
+    const dialog = await open(0)
+    const target = () => within(dialog).getByRole('textbox', { name: 'Hedef' })
+    // Kilitli alan `inert` çizilir.
+    const locked = () => !!target().closest('[inert]')
+    expect(locked()).toBe(true)
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Tür' }), { target: { value: 'x' } })
+    await flush()
+    expect(locked()).toBe(false)
+    fireEvent.change(target(), { target: { value: 'C-1' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tamam' }))
+    await flush()
+    expect(onRows.mock.lastCall?.[0]).toEqual([{ kind: 'x', target: 'C-1' }])
+  })
   it('pencerede eşleşmeyen metinden açılan yeni kayıt aynı metinli öteki satırlara da yazılır', async () => {
     const create = vi.fn(async (text: string) => ({ value: 's9', label: text }))
     type P = { location: string | null }

@@ -218,21 +218,48 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     if (!isField(col, readOnly)) return false
     const def = o.columns[col]!
     if (typeof def.editable !== 'function') return true
-    // Boş satır: henüz satır yok, sütunun kuralı boş nesneyle sorulur.
-    return def.editable(row ?? ({} as Row), { isNew: isNewRow(row) })
+    // Boş satır: henüz satır yok, sütunun kuralı boş nesneyle sorulur. Yenilik satırın yerinden okunur: `row` bir
+    // taslak ya da işlemin sonundaki hâl olabilir, kopya nesnenin geçici kimliği yoktur.
+    return def.editable(row ?? ({} as Row), { isNew: isNewRow(rows[rowIndex]) })
   }
 
-  /** Hücrelere yazar; tek kullanıcı işlemi tek geri al adımıdır. Boş satıra yazmak satırı doğurur. */
+  /**
+   * Hücrelere yazar; tek kullanıcı işlemi tek geri al adımıdır. Boş satıra yazmak satırı doğurur. Kilit burada, tek
+   * yerde sorulur: satırın bu işlem bittiğindeki hâline. Yapıştırma ve içe aktarma türü ve türe bağlı hedefi birlikte
+   * getirir (Kime "Cari" + cari kodu); eski satıra sorulsa hedef kilitli kalırdı, yazılırken sorulsa sütun sırasına bağlı
+   * olurdu.
+   */
   const write = (
     cells: Array<{ row: number; col: number; value: unknown }>,
     kind: SheetChange['kind'],
-    // Yapıştırma boş Excel satırını da satır yapar: yoksa ardındaki satırların sırası kayar ve hepsi düşerdi.
-    create = false,
-    // Kilit yazılırken, satırın bu işlemde yazılmış hâline sorulur: içe aktarılan kayıt türünü ve türe bağlı hedefi
-    // birlikte getirir (Kime "Cari" + cari kodu); eski satıra sorulsa yeni satırın hedefi hep kilitli kalırdı.
-    lockAsWritten = false,
+    {
+      create = false,
+      draft,
+    }: {
+      // Yapıştırma boş Excel satırını da satır yapar: yoksa ardındaki satırların sırası kayar ve hepsi düşerdi.
+      create?: boolean
+      // Satır penceresinin taslağı: `onChange` taslakta çalıştı; burada yalnız dokunduğu alanları bildirir, değer
+      // taslaktandır. Yeniden hesaplansa sütun sırasıyla kullanıcının sonra yazdığı alanı ezerdi.
+      draft?: Row
+    } = {},
   ) => {
     const next = [...rows]
+    const byRow = new Map<number, typeof cells>()
+    for (const c of cells) {
+      const list = byRow.get(c.row)
+      if (list) list.push(c)
+      else byRow.set(c.row, [c])
+    }
+    const final = new Map<number, Row>()
+    // İlk hücresinde, henüz hiçbir şey yazılmamışken kurulur.
+    const finalOf = (index: number, row: Row) => {
+      let f = final.get(index)
+      if (!f) {
+        f = byRow.get(index)!.reduce((r, c) => (o.columns[c.col] ? writePath(r, o.columns[c.col]!.id, c.value) : r), row)
+        final.set(index, f)
+      }
+      return f
+    }
     const patches: Patch[] = []
     const added: Step['added'] = []
     const changed: SheetChange['cells'] = []
@@ -261,13 +288,14 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
         added.push({ id: idOf(row), base })
         next.push(row)
       } else if (same(readPath(row, def.id), c.value)) continue
-      if (lockAsWritten && !canEdit(c.row, c.col, row)) continue
+      if (!canEdit(c.row, c.col, finalOf(c.row, row))) continue
       if (isEmptyValue(c.value) && derived.has(`${c.row}:${def.id}`)) continue
       put(c.row, def.id, c.value)
       const extra = def.onChange?.(next[c.row]!, c.value, { option: o.optionOf?.(def, c.value), rows: next })
       for (const [path, value] of Object.entries(extra ?? {})) {
         derived.add(`${c.row}:${path}`)
-        if (!same(readPath(next[c.row], path), value)) put(c.row, path, value)
+        const v = draft ? readPath(draft, path) : value
+        if (!same(readPath(next[c.row], path), v)) put(c.row, path, v)
       }
     }
     if (!patches.length && !added.length) return false
@@ -504,21 +532,21 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       for (const [path, v] of Object.entries(extra ?? {})) next = writePath(next, path, v)
       return next
     },
-    /** Satır penceresinin Tamam'ı: değişen alanlar sütun sırasıyla, tek geri al adımı. Satır yoksa doğar. */
+    /** Satır penceresinin Tamam'ı: taslak olduğu gibi yazılır, tek geri al adımı. Satır yoksa doğar. */
     setRow(index: number, draft: Row): boolean {
+      // Yalnız değişen alanlar: boş satırda `newRow`'un alanları satır doğurmaz.
       const base = rows[index] ?? ({ ...o.newRow?.(rows) } as Row)
-      const cells: Array<{ row: number; col: number; value: unknown }> = []
-      o.columns.forEach((def, col) => {
+      const cells = o.columns.flatMap((def, col) => {
         const value = readPath(draft, def.id)
-        if (canEdit(index, col) && !same(readPath(base, def.id), value)) cells.push({ row: index, col, value })
+        return same(readPath(base, def.id), value) ? [] : [{ row: index, col, value }]
       })
-      return write(cells, 'edit')
+      return write(cells, 'edit', { draft })
     },
     /** Yeni satırın başlangıcı (satır penceresinde "Satır ekle"). */
     blankRow: (): Row => ({ ...o.newRow?.(rows) }) as Row,
     /** Tek hücreye yazar (balondaki yakın seçenek önerisi); tek geri al adımı. */
     set(pos: CellPos, value: unknown) {
-      if (canEdit(pos.row, pos.col)) write([{ ...pos, value }], 'edit')
+      write([{ ...pos, value }], 'edit')
     },
     /**
      * Sütunda `from` değerini taşıyan hücreler `to` olur, tek geri al adımında; kilitli hücre ve `skip` satırı atlanır.
@@ -528,7 +556,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     relink(col: number, from: unknown, to: unknown, skip?: number) {
       const id = o.columns[col]!.id
       const cells = rows.flatMap((row, i) =>
-        i !== skip && readPath(row, id) === from && canEdit(i, col) ? [{ row: i, col, value: to }] : [],
+        i !== skip && same(readPath(row, id), from) ? [{ row: i, col, value: to }] : [],
       )
       if (cells.length) write(cells, 'edit')
     },
@@ -560,13 +588,13 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
           const col = r.left + j
           const def = o.columns[col]
           const text = single ? matrix[0]![0] : matrix[i]![j]
-          if (!def || text === undefined || !canEdit(row, col)) continue
+          if (!def || text === undefined) continue
           const v = single ? value(def, text, 0, 0) : value(def, text, i, j)
           // undefined: yapıştırılamaz (pencere sütununa dışarıdan metin), hücre olduğu gibi kalır.
           if (v !== undefined) cells.push({ row, col, value: v })
         }
       }
-      write(cells, 'paste', true)
+      write(cells, 'paste', { create: true })
       const bottom = Math.min(r.top + height - skipped, rows.length + 1) - 1
       anchor = { row: r.top, col: r.left }
       active = clampPos({ row: Math.max(bottom, r.top), col: r.left + width - 1 })
@@ -585,16 +613,13 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const cells: Array<{ row: number; col: number; value: unknown }> = []
       for (let row = source + 1; row <= Math.min(r.bottom, rows.length - 1); row++)
         for (let col = r.left; col <= r.right; col++)
-          if (canEdit(row, col)) cells.push({ row, col, value: readPath(rows[source]!, o.columns[col]!.id) })
+          cells.push({ row, col, value: readPath(rows[source]!, o.columns[col]!.id) })
       write(cells, 'fill')
     },
-    /**
-     * DataSheet içe aktarması: hücreler satır sırasıyla, listenin sonundakiler satır doğurur; kilitli hücre atlanır.
-     * Kilit satırın aynı içe aktarmada önce yazılan alanlarıyla sorulur. Tek geri al adımı.
-     */
+    /** DataSheet içe aktarması: hücreler satır sırasıyla, listenin sonundakiler satır doğurur. Tek geri al adımı. */
     importCells(cells: Array<{ row: number; col: number; value: unknown }>): boolean {
       if (o.readOnly || editing) return false
-      return write(cells, 'import', true, true)
+      return write(cells, 'import', { create: true })
     },
     /** Tutamaç sürüklenirken hedef satır (aralığın altı; yalnız var olan satırlar). */
     previewFill(to: number) {
@@ -617,7 +642,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
         const series = fillSeries(isNumericType(def.type), source)
         for (let row = r.bottom + 1; row <= end; row++) {
           const k = row - r.top
-          if (canEdit(row, col)) cells.push({ row, col, value: series ? series(k) : source[k % source.length] })
+          cells.push({ row, col, value: series ? series(k) : source[k % source.length] })
         }
       }
       anchor = { row: r.top, col: r.left }
@@ -681,7 +706,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const cells: Array<{ row: number; col: number; value: unknown }> = []
       for (let row = r.top; row <= Math.min(r.bottom, rows.length - 1); row++)
         for (let col = r.left; col <= r.right; col++)
-          if (canEdit(row, col) && !o.columns[col]!.editor?.window) cells.push({ row, col, value: null })
+          if (!o.columns[col]!.editor?.window) cells.push({ row, col, value: null })
       write(cells, 'edit')
     },
     undo() {
