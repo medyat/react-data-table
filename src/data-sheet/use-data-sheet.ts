@@ -20,7 +20,7 @@ import { readPath } from '../core/columns/read-path'
 import { useDataTableContext } from '../core/provider'
 import { createSheetStore, same, writePath, type SheetStore } from '../core/sheet/store'
 import { cellIssue, type Issue } from '../core/sheet/validate'
-import { useParseEnv } from '../core/sheet/cell-editor'
+import { useParseEnv } from '../core/sheet/use-parse-env'
 import { resolveImport, toFileCell } from './import/apply'
 
 /** Izgaranın varsayılan satır sınırı (`DataSheetOptions.maxRows`). */

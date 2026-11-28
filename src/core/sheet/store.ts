@@ -255,7 +255,9 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     const finalOf = (index: number, row: Row) => {
       let f = final.get(index)
       if (!f) {
-        f = byRow.get(index)!.reduce((r, c) => (o.columns[c.col] ? writePath(r, o.columns[c.col]!.id, c.value) : r), row)
+        f = byRow
+          .get(index)!
+          .reduce((r, c) => (o.columns[c.col] ? writePath(r, o.columns[c.col]!.id, c.value) : r), row)
         final.set(index, f)
       }
       return f
