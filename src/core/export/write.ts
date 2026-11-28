@@ -1,7 +1,7 @@
 // Yerleşik dışa aktarma (D46): .xlsx `write-excel-file` ile (peer, ilk kullanımda yüklenir), .csv elle. Paket ekranda
 // görünen sütun ve satırları yazar; uygulama `onExport` verirse bu yol hiç çalışmaz.
 import type { ColumnDef } from '../../types/columns'
-import type { FormatEnv } from '../cells/format'
+import { isEmptyValue, type FormatEnv } from '../cells/format'
 import { listOptions, plainText, xlsxCell } from './cells'
 import { columnName } from '../columns/column-name'
 
@@ -131,6 +131,18 @@ function download(blob: Blob, fileName: string) {
 }
 
 export async function exportFile<Row extends object>(job: ExportJob<Row>): Promise<void> {
+  // `ajax` hücresi kodunu yazar: ekranda çizilmemiş satırların seçeneği önce sorulur, yoksa kimlik yazılırdı.
+  await Promise.all(
+    job.columns.map((def) =>
+      def.type === 'ajax'
+        ? job.env.labels.ensure(
+            def.id as string,
+            def.remote,
+            job.rows.map((r) => job.read(r, def)).filter((v): v is string | number => !isEmptyValue(v)),
+          )
+        : undefined,
+    ),
+  )
   const blob =
     job.format === 'csv'
       ? // BOM: Excel UTF-8'i (Türkçe karakterler) ancak böyle tanır.

@@ -837,6 +837,7 @@ export function DataTable<Row extends object>({
       )}
       <Grid
         layout={table.layout}
+        labels={labels}
         rows={rows}
         rowId={table.rowId}
         label={label ?? entity.other}

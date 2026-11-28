@@ -595,7 +595,7 @@ oturunca çıkar.
 - Yapıştırma, içe aktarma penceresi ve `importRows` aynı yardımcıdan geçer (`core/cells/match-texts.ts`): sütunun bütün
   metinleri tek `match` çağrısıyla sorulur. Paket 100'erli soruyordu; sunucunun sınırını (Swors Laraql'ında 500) uygulama
   bilir, parçalamak onundur. 10.000 satırlık içe aktarmada 100 istek dakikalık istek sınırını dolduruyordu.
-- Sütunların dolaşılması da tek yerdedir (`matchColumns`): sonuç sütun kimliğiyle döner. Yapıştırma ona hedef aralığın
+- Sütunların dolaşılması da tek yerdedir (`matchAjaxTexts`): sonuç sütun kimliğiyle döner. Yapıştırma ona hedef aralığın
   sütunlarını verir: tek değer aralığa yayılınca her `ajax` sütunu eşleşir. Önce yapıştırmanın kendi döngüsü panonun
   genişliğine bakıyordu; ikinci konum sütununa ham metin hatasız yazılıyordu (2026-11-28).
 - `match`'in bulamadığı metin hücrede değer olarak kalır ama kimlik değildir: etiket önbelleği onu "yok" sayar
@@ -735,3 +735,18 @@ Faz 7c notları (erişilebilirlik):
 
 Swors'un ürün ekranı 3b'den sonra pakete geçer. O zamana kadar Swors'taki `DataTable`'a özellik
 eklenmez.
+
+## R49 · `ajax` değerinin dışarıdaki metni: kod (R48'i tamamlar)
+
+- Bir değer dışarıya tek metinle çıkar, içeriye tek çözücüyle girer: kopya, CSV ve Excel `plainText`'ten geçer;
+  yapıştırma ve içe aktarma `parseInput` ve `match`'ten. Dışarı yazılan geri okununca aynı değer çıkar.
+- `ajax`'ta o metin seçeneğin kodudur (`OptionDef.code`, kaydı tekil tanıtan metin: ürün kodu), kod yoksa etiketi
+  (etiketi zaten tekil olan kaynak: konum). Ad tekil değildir: iki ürün aynı adı taşır, `match` birini seçemez. Liste
+  dosyası da kodu yazar: kullanıcı listeden indirdiğini düzenleyip toplu kayıtta içe aktarır. Ad isteyen dosya adı ayrı
+  bir sütunda taşır; paket sütun eklemez (ad çoğu zaman listede zaten bir sütundur).
+- Ekran, ⌘F ve satır penceresinin başlığı etiketi gösterir (`shownText`): kullanıcı gördüğünü arar.
+- Önce FormGrid kopyası kimliği, liste dosyası ekrandakinden ayrı bir önbellekten okuduğu için kimliği, toplu kayıt
+  dosyası adı yazıyordu; üç yol üç metin üretiyordu ve hiçbiri geri yüklenince kesin aynı kaydı bulmuyordu (2026-11-28).
+- Kimlik yazılmasın diye seçenek önce sorulur: sanal ızgarada çizilmemiş satırın etiketi hiç sorulmamıştır. Dosya
+  yazmadan önce bekler (`RemoteLabels.ensure`); ⌘C senkron olduğu için bekleyemez, seçim değişince seçimdeki hücreler
+  sorulur. Liste ızgarası listenin önbelleğini kullanır (`Grid.labels`): süzgeç, dışa aktarma ve ekran tek önbellek.

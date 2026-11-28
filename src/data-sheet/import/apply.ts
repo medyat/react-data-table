@@ -2,7 +2,7 @@
 // çevrilir, sonra plan kurulur. Dosya penceresi ve `importRows` aynı yoldan geçer.
 import type { ColumnDef } from '../../types/columns'
 import type { RemoteLabels } from '../../core/cells/remote-labels'
-import { matchColumns } from '../../core/cells/match-texts'
+import { matchAjaxTexts } from '../../core/cells/match-texts'
 import type { ParseEnv } from '../../core/sheet/parse'
 import { cellText, cellValue, planImport, type ImportPlan } from './match'
 import type { FileCell } from './read'
@@ -18,7 +18,7 @@ export async function resolveImport<Row extends object>(o: {
   labels: RemoteLabels
   env: ParseEnv
 }): Promise<ImportPlan> {
-  const found = await matchColumns(
+  const found = await matchAjaxTexts(
     o.mapping.map((col, j) => ({
       def: col === null ? undefined : o.columns[col],
       texts: o.data.map((r) => cellText(r[j] ?? null)),

@@ -48,6 +48,9 @@ export function plainText<Row extends object>(def: ColumnDef<Row>, row: Row, val
       return localDateTime(value as string | Date)
     case 'multiselect':
       return (value as unknown[]).map((v) => optionLabel(def.options, v)).join('; ')
+    // Kod (tekil), yoksa etiket: geri yapıştırılınca ya da içe aktarılınca `match` aynı kaydı bulur.
+    case 'ajax':
+      return env.labels.text(def.id as string, def.remote, value as string | number)
     case 'string':
     case 'text':
     case 'uppercase':
@@ -60,6 +63,15 @@ export function plainText<Row extends object>(def: ColumnDef<Row>, row: Row, val
     default:
       return formatCell(def, row, value, env)
   }
+}
+
+/**
+ * Ekranda görünen düz metin (⌘F, satır penceresinin başlığı): `plainText` gibi, ama `ajax`'ta kod değil etiket. Kullanıcı
+ * gördüğünü arar.
+ */
+export function shownText<Row extends object>(def: ColumnDef<Row>, row: Row, value: unknown, env: FormatEnv): string {
+  if (def.type !== 'ajax' || isEmptyValue(value)) return plainText(def, row, value, env)
+  return env.labels.label(def.id as string, def.remote, value as string | number)
 }
 
 /** write-excel-file hücresi (stil hariç). */

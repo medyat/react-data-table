@@ -284,6 +284,40 @@ describe('⋯ menüsü', () => {
     const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blobs[0]!.arrayBuffer())
     expect(text).toBe('\uFEFFCode,Name,Qty\r\nA-1,Pump,3')
   })
+  it('Export › CSV: ajax sütunu seçeneğin kodunu yazar; ekranda görünmeyen satırların adları yazmadan önce sorulur', async () => {
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    onTestFinished(() => click.mockRestore())
+    type O = { id: number; code: string; owner: string }
+    const owners: O[] = Array.from({ length: 200 }, (_, i) => ({ id: i, code: `A-${i}`, owner: `u-${i}` }))
+    const resolve = vi.fn(async (ids: Array<string | number>) =>
+      ids.map((id) => ({ value: id, label: `AD ${id}`, code: `K-${id}` })),
+    )
+    const cols: Array<ColumnDef<O>> = [
+      { id: 'code', header: 'Code', type: 'id', primary: true },
+      {
+        id: 'owner',
+        header: 'Owner',
+        type: 'ajax',
+        remote: { search: async () => ({ items: [], hasMore: false }), resolve },
+      },
+    ]
+    function Owners() {
+      const table = useDataTable({ id: 'owners', columns: cols, rows: owners, pageSize: 200 })
+      return <DataTable table={table} />
+    }
+    await mount(<Owners />)
+    await flush()
+    // Ekran adı gösterir; görünen satırlar bir kez sorulur, dışa aktarma aynı önbellekten okur.
+    expect(document.querySelector('.dt-row [data-col="owner"]')!.textContent).toContain('AD u-0')
+    expect(document.querySelectorAll('.dt-row').length).toBeLessThan(200)
+    await openExport('200 rows will be exported')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'CSV' }))
+    await flush()
+    const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(await blobs[0]!.arrayBuffer())
+    expect(text.split('\r\n')).toEqual(['\uFEFFCode,Owner', ...owners.map((o) => `${o.code},K-${o.owner}`)])
+    const asked = resolve.mock.calls.flatMap(([ids]) => ids)
+    expect(new Set(asked).size).toBe(asked.length)
+  })
   it('Auto-refresh: açıkken footer "Live", her aralıkta refetch', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const refetch = vi.fn()

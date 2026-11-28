@@ -35,7 +35,7 @@ export type MatchedTexts = Map<string, Map<string, OptionDef | null>>
  * Yapıştırma ve içe aktarma için: her `ajax` sütununun metinleri `match`'e sorulur, öteki sütunlar atlanır. Bir sütun
  * hata verirse hepsi reddedilir (yarım eşleşme yazılmaz).
  */
-export async function matchColumns<Row>(
+export async function matchAjaxTexts<Row>(
   columns: Array<{ def: ColumnDef<Row> | undefined; texts: string[] }>,
   labels: RemoteLabels,
 ): Promise<MatchedTexts> {

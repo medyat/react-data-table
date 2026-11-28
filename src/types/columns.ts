@@ -46,6 +46,11 @@ export interface OptionDef {
    */
   tone?: Tone | { light: string; dark: string } | { fill: string }
   description?: string
+  /**
+   * `ajax`: kaydı tekil tanıtan metin (ürün kodu). Dışarı (kopya, CSV, Excel) etiket yerine bu yazılır, `remote.match`
+   * onu geri bulur: ad tekil olmayabilir. Verilmezse etiket yazılır (etiketi zaten tekil olan kaynak: konum).
+   */
+  code?: string
 }
 
 export interface UserOption extends OptionDef {

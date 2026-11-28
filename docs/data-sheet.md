@@ -182,6 +182,8 @@ Vue 07 §13 ve D46, şu farklarla:
 - **`ajax` sütunu `remote.match` ile çözülür** (Vue'da yok). Dosyadaki kod ya da ad tek `match` çağrısıyla (R48) seçeneğe
   çevrilir, seçenek sütunun `onChange`'ine gider (yapıştırmayla aynı yol, FormGrid F3). Bulunamayan metin hücrede
   "seçenek değil" hatası olur. `match` yoksa metin olduğu gibi değer olur.
+  Dışa aktarma aynı sütuna seçeneğin kodunu yazar (yoksa etiketini, R49): indirilen dosya geri yüklenince kod aynı
+  kaydı bulur.
 - Eşleme anahtar sütunuyla yapılır. Listede olan anahtar o satırı günceller; olmayan, "eklensin" kutusu açıksa yeni
   satır olur. Boş anahtarlı dosya satırı her zaman yeni satırdır (§3); özet sayısını ayrıca söyler.
 - Excel'deki boş hücre mevcut değeri silmez. İçe aktarma tek geri al adımıdır.

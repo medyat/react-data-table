@@ -46,6 +46,33 @@ export class RemoteLabels {
     return this.option(columnId, remote, id)?.label ?? String(id)
   }
 
+  /** Dışarı yazılan metin (kopya, dosya): seçeneğin kodu, yoksa etiketi; çözülmemişse kimlik. */
+  text(columnId: string, remote: RemoteOptions | undefined, id: string | number): string {
+    const option = this.option(columnId, remote, id)
+    return option?.code ?? option?.label ?? String(id)
+  }
+
+  /**
+   * Önbellekte olmayan kimlikler tek `resolve` çağrısıyla sorulur ve beklenir. Dosya yazılmadan önce: sanal ızgarada
+   * çizilmemiş satırların etiketi hiç sorulmamıştır. Hata `missing`'e yazılır, kimlik metin olarak kalır.
+   */
+  async ensure(columnId: string, remote: RemoteOptions, ids: Array<string | number>): Promise<void> {
+    const known = (id: string | number) => this.cache.get(columnId)?.has(id) || this.missing.get(columnId)?.has(id)
+    const batch = [...new Set(ids)].filter((id) => !known(id))
+    if (!batch.length) return
+    let miss = this.missing.get(columnId)
+    if (!miss) this.missing.set(columnId, (miss = new Set()))
+    const missing = miss
+    try {
+      const options = await remote.resolve(batch, { signal: new AbortController().signal })
+      const found = new Set(options.map((o) => o.value))
+      for (const id of batch) if (!found.has(id)) missing.add(id)
+      this.seed(columnId, options)
+    } catch {
+      batch.forEach((id) => missing.add(id))
+    }
+  }
+
   /** Testler ve uygulama için: dış kaynaktan gelen etiketleri doğrudan yaz. */
   seed(columnId: string, options: OptionDef[]) {
     if (!options.length) return

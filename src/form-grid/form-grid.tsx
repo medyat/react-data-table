@@ -12,6 +12,8 @@ import {
 } from '@phosphor-icons/react'
 import {
   useDeferredValue,
+  useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -28,7 +30,7 @@ import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
 import { decimalPlaces, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
 import { RemoteLabels } from '../core/cells/remote-labels'
-import { matchColumns } from '../core/cells/match-texts'
+import { matchAjaxTexts } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
 import { cellFillStyle, renderCellContent, type RenderEnv } from '../core/cells/render-cell'
 import { alignOf, isNumericType } from '../core/cells/specs'
@@ -47,7 +49,7 @@ import { CellEditor, useParseEnv } from '../core/sheet/cell-editor'
 import { matrixFromClipboard, parseTsv, toHtml, toTsv } from '../core/sheet/clipboard'
 import { GridContextMenu } from './grid-menu'
 import { RowDialog } from './row-dialog'
-import { plainText } from '../core/export/cells'
+import { plainText, shownText } from '../core/export/cells'
 import { fold, parseInput } from '../core/sheet/parse'
 import { startDragScroll } from '../core/sheet/drag-scroll'
 import { ScrollBar, useHorizontalScroll } from '../core/sheet/h-scroll'
@@ -351,6 +353,28 @@ export function SheetGrid<Row extends object>({
   }
 
   const labelsVersion = useSyncExternalStore(labels.subscribe, labels.getVersion)
+  // ⌘C senkron, etiket beklenemez: seçim değişince seçimdeki `ajax` hücrelerinin seçeneği sorulur (önbellek tek isteğe
+  // toplar). Yoksa ekranda çizilmemiş satırlar kod yerine kimlikle kopyalanırdı.
+  const prefetch = useEffectEvent((r: { top: number; bottom: number; left: number; right: number }) => {
+    for (let c = r.left; c <= r.right; c++) {
+      const def = defs[c]
+      if (def?.type !== 'ajax') continue
+      for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1); i++) {
+        const value = store.read(i, def)
+        if (!isEmptyValue(value)) labels.option(def.id as string, def.remote, value as string | number)
+      }
+    }
+  })
+  useEffect(() => {
+    let seen = ''
+    return store.subscribe(() => {
+      const r = store.range()
+      const key = r ? `${r.top}:${r.bottom}:${r.left}:${r.right}` : ''
+      if (key === seen) return
+      seen = key
+      if (r) prefetch(r)
+    })
+  }, [store])
   const env: RenderEnv & { labelsVersion: number } = {
     fmt: getFormat(ctx.locale),
     i18n: ctx.i18n,
@@ -545,7 +569,7 @@ export function SheetGrid<Row extends object>({
   if (query)
     for (let r = 0; r < rows.length; r++)
       for (let c = 0; c < defs.length; c++)
-        if (fold(plainText(defs[c]!, rows[r]!, store.read(r, defs[c]!), env), ctx.locale).includes(query))
+        if (fold(shownText(defs[c]!, rows[r]!, store.read(r, defs[c]!), env), ctx.locale).includes(query))
           found.push({ row: r, col: c })
   const foundKeys = new Set(found.map((p) => `${p.row}:${p.col}`))
   const goToMatch = (dir: 1 | -1) => {
@@ -664,10 +688,7 @@ export function SheetGrid<Row extends object>({
       for (let c = r.left; c <= r.right; c++) {
         const def = defs[c]!
         const value = store.read(i, def)
-        // `ajax` hücresi etiketini değil değerini (kimlik) taşır.
-        line.push(
-          def.type === 'ajax' ? (isEmptyValue(value) ? '' : String(value)) : plainText(def, rows[i]!, value, env),
-        )
+        line.push(plainText(def, rows[i]!, value, env))
       }
       matrix.push(line)
     }
@@ -708,7 +729,7 @@ export function SheetGrid<Row extends object>({
       texts: single ? [matrix[0]![0]!] : matrix.map((m) => m[j] ?? ''),
     }))
     // Eşleme hata verirse yapıştırma yapılmaz; hatayı kullanıcıya uygulamanın istemcisi söyler.
-    const found = await matchColumns(columns, labels).catch(() => null)
+    const found = await matchAjaxTexts(columns, labels).catch(() => null)
     if (!found) return
     const { skipped } = store.paste(matrix, (def, text, i, j) => {
       if (def.editor?.window) return own ? copied.current!.values[i]?.[j] : undefined

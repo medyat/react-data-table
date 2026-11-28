@@ -558,7 +558,8 @@ describe('ajax yapıştırma', () => {
     ])
     expect(cell(0, 0).textContent).toBe('Vida, 6 mm')
 
-    // Kopya etiketi değil değeri taşır; aynı sütuna geri yapıştırılınca değer ve seçeneği gelir.
+    // Kopya seçeneğin kodunu yazar (Excel'e kod gider, `match` onu geri bulur); aynı sütuna geri yapıştırılınca değer
+    // kopyanın kendisinden gelir.
     const data: Record<string, string> = {}
     const clipboardData = {
       setData: (type: string, value: string) => (data[type] = value),
@@ -566,12 +567,43 @@ describe('ajax yapıştırma', () => {
     }
     fireEvent.pointerDown(cell(0, 0), { button: 0 })
     fireEvent.copy(cell(0, 0), { clipboardData })
-    expect(data['text/plain']).toBe('7')
+    expect(data['text/plain']).toBe('VDA-6')
     fireEvent.pointerDown(cell(1, 0), { button: 0 })
     fireEvent.paste(cell(1, 0), { clipboardData })
     await flush()
     expect(onChange.mock.lastCall?.[0][1]).toEqual({ product: 7, title: 'Vida, 6 mm' })
     expect(cell(1, 0).textContent).toBe('Vida, 6 mm')
+  })
+})
+
+describe('ajax kopyası', () => {
+  it('ekranda görünmeyen satırlar da kodla kopyalanır: seçimin adları önceden sorulur', async () => {
+    type L = { product: string | null }
+    const rows: L[] = Array.from({ length: 200 }, (_, i) => ({ product: `p${i}` }))
+    const resolve = vi.fn(async (ids: Array<string | number>) =>
+      ids.map((id) => ({ value: id, label: `ÜRÜN ${id}`, code: `K-${id}` })),
+    )
+    const cols: Array<ColumnDef<L>> = [
+      {
+        id: 'product',
+        header: 'Ürün',
+        type: 'ajax',
+        remote: { search: async () => ({ items: [], hasMore: false }), resolve },
+      },
+    ]
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid label="Satırlar" rows={rows} columns={cols} onRowsChange={() => {}} />
+      </DataTableProvider>,
+    )
+    await flush()
+    expect(document.querySelectorAll('.dt-form-grid .dt-cell[data-col="0"]').length).toBeLessThan(200)
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.keyDown(cell(0, 0), { key: 'a', ...(/Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }) })
+    await flush()
+    const data: Record<string, string> = {}
+    fireEvent.copy(cell(0, 0), { clipboardData: { setData: (t: string, v: string) => (data[t] = v), getData: () => '' } })
+    expect(data['text/plain']!.split('\n')).toEqual(rows.map((r) => `K-${r.product}`))
   })
 })
 

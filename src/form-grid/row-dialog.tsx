@@ -6,7 +6,7 @@ import { CaretLeftIcon, CaretRightIcon, PencilSimpleIcon, QuestionIcon } from '@
 import { useId, useRef, useState, type ComponentType } from 'react'
 import type { ColumnDef, OptionDef, WindowEditorProps } from '../types/columns'
 import type { RowFieldProps } from '../types/form-grid'
-import { plainText } from '../core/export/cells'
+import { shownText } from '../core/export/cells'
 import { renderCellContent } from '../core/cells/render-cell'
 import type { RemoteLabels } from '../core/cells/remote-labels'
 import { readPath } from '../core/columns/read-path'
@@ -93,12 +93,7 @@ function RowForm<Row extends object>({ store, defs, index, labels, issues, onInd
     ? ''
     : defs
         .slice(0, 2)
-        // `ajax`'ta seçeneğin etiketi (değer çoğu zaman kimliktir), öbürlerinde görünen metin.
-        .map((d) => {
-          const v = readPath(draft, d.id)
-          if (d.type !== 'ajax') return plainText(d, draft, v, env)
-          return v == null || v === '' ? '' : labels.label(d.id, d.remote, v as string | number)
-        })
+        .map((d) => shownText(d, draft, readPath(draft, d.id), env))
         .filter(Boolean)
         .join(' · ')
 

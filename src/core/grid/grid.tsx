@@ -15,7 +15,7 @@ import {
 } from 'react'
 import type { Density } from '../../types/core'
 import type { RowAction } from '../../types/list'
-import { RemoteLabels } from '../cells/remote-labels'
+import type { RemoteLabels } from '../cells/remote-labels'
 import type { RenderEnv } from '../cells/render-cell'
 import type { ColumnLayoutApi } from '../columns/use-column-layout'
 import { getFormat } from '../format'
@@ -55,6 +55,8 @@ const GAP_GUESS = 10
 
 export interface GridProps<Row extends object> {
   layout: ColumnLayoutApi<Row>
+  /** Listenin etiket önbelleği: süzgeç ve dışa aktarma ekranın çözdüğü etiketleri okur, kimlik iki kez sorulmaz. */
+  labels: RemoteLabels
   rows: Row[]
   rowId: (row: Row) => string
   /** role=table aria-label. */
@@ -116,6 +118,7 @@ export interface GridProps<Row extends object> {
 
 export function Grid<Row extends object>({
   layout,
+  labels,
   rows,
   rowId,
   label,
@@ -157,7 +160,6 @@ export function Grid<Row extends object>({
   const root = useRef<HTMLDivElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const density: Density = coarse && requested === 'compact' ? 'standard' : requested
-  const [labels] = useState(() => new RemoteLabels())
   const labelsVersion = useSyncExternalStore(labels.subscribe, labels.getVersion)
 
   // Satır ve header yüksekliği, kaydırma çubuğu payı token'dan ve DOM'dan ölçülür (02 tek kaynak).
