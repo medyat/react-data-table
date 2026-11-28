@@ -19,6 +19,42 @@ export interface GridIssues {
   errorRows: number
 }
 
+/**
+ * Satır satır sorunlar (FormGrid ve DataSheet aynı kural): sunucu mesajı hatadır ve önce gelir, sütuna düşmeyen satır
+ * mesajı ilk sütunda gösterilir; yoksa istemcinin sorunu. `local` satır için sütun başına sorunu verir; satırın
+ * sorunu yoksa null (sütunlar taranmaz).
+ */
+export function gatherIssues<Row extends object>(o: {
+  rows: readonly Row[]
+  columns: ReadonlyArray<ColumnDef<Row>>
+  server: (index: number) => { cells?: Map<string, string[]>; rows?: string[] } | null
+  local: (index: number, row: Row) => ((def: ColumnDef<Row>) => Issue | null | undefined) | null
+}): GridIssues {
+  const issues: GridIssues = { cells: new Map(), rows: new Map(), order: [], errorRows: 0 }
+  o.rows.forEach((row, r) => {
+    const server = o.server(r)
+    const rowMessages = server?.rows ?? []
+    const local = o.local(r, row)
+    if (!server?.cells?.size && !rowMessages.length && !local) return
+    let found: Map<string, Issue> | undefined
+    let error = false
+    o.columns.forEach((def, c) => {
+      const messages = [...(c === 0 ? rowMessages : []), ...(server?.cells?.get(def.id) ?? [])]
+      const issue = messages.length ? ({ level: 'error', message: messages.join('\n') } as Issue) : local?.(def)
+      if (!issue) return
+      ;(found ??= new Map()).set(def.id, issue)
+      if (issue.level === 'error') {
+        error = true
+        issues.order.push({ row: r, col: c })
+      }
+    })
+    if (found) issues.cells.set(r, found)
+    if (rowMessages.length) issues.rows.set(r, rowMessages)
+    if (error || rowMessages.length) issues.errorRows++
+  })
+  return issues
+}
+
 export function collectIssues<Row extends object>(o: {
   rows: readonly Row[]
   columns: ReadonlyArray<ColumnDef<Row>>
@@ -28,30 +64,13 @@ export function collectIssues<Row extends object>(o: {
   i18n: I18n
   labels?: RemoteLabels
 }): GridIssues {
-  const cells = new Map<number, Map<string, Issue>>()
-  const order: CellPos[] = []
-  let errorRows = 0
-  o.rows.forEach((row, r) => {
-    const server = o.errors.cells.get(r)
-    const rowMessages = o.errors.rows.get(r) ?? []
-    let found: Map<string, Issue> | undefined
-    let hasError = false
-    o.columns.forEach((def, c) => {
-      const messages = [...(c === 0 ? rowMessages : []), ...(server?.get(def.id) ?? [])]
-      const issue: Issue | null = messages.length
-        ? { level: 'error', message: messages.join('\n') }
-        : cellIssue(def, o.read(r, def), { row, rows: o.rows, isNew: o.isNew(r) }, o.i18n, o.labels)
-      if (!issue) return
-      ;(found ??= new Map()).set(def.id, issue)
-      if (issue.level === 'error') {
-        hasError = true
-        order.push({ row: r, col: c })
-      }
-    })
-    if (found) cells.set(r, found)
-    if (hasError) errorRows++
+  return gatherIssues({
+    rows: o.rows,
+    columns: o.columns,
+    server: (r) => ({ cells: o.errors.cells.get(r), rows: o.errors.rows.get(r) }),
+    local: (r, row) => (def) =>
+      cellIssue(def, o.read(r, def), { row, rows: o.rows, isNew: o.isNew(r) }, o.i18n, o.labels),
   })
-  return { cells, rows: o.errors.rows, order, errorRows }
 }
 
 /** Aktif hücreden sonraki (dir 1) ya da önceki (dir -1) hata (⌘F'de eşleşme); uçta başa döner. Yoksa null. */

@@ -9,9 +9,8 @@ import { getFormat } from '../core/format'
 import { mac } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
 import { mapErrors } from '../core/sheet/errors'
-import type { GridIssues } from '../core/sheet/issues'
+import { gatherIssues } from '../core/sheet/issues'
 import { same } from '../core/sheet/store'
-import type { Issue } from '../core/sheet/validate'
 import { ConfirmDialog } from '../core/ui/confirm-dialog'
 import { SheetGrid } from '../form-grid/form-grid'
 import { ImportDialog } from './import/import-dialog'
@@ -81,36 +80,24 @@ export function DataSheet<Row extends object>({
         : c,
     )
   const viewRows = s.viewIds ? s.rows.filter((r) => s.viewIds!.has(idOf(r))) : s.rows
-  // Görünen satırların sorunları (FormGrid'in `collectIssues` biçiminde): sunucu hatası, yoksa anahtar tekrarı, yoksa
+  // Görünen satırların sorunları (FormGrid'in kuralı, `gatherIssues`): sunucu hatası, yoksa anahtar tekrarı, yoksa
   // istemci kuralı.
   const ids = columns.map((c) => c.id)
-  const issues: GridIssues = { cells: new Map(), rows: new Map(), order: [], errorRows: 0 }
-  viewRows.forEach((row, r) => {
-    const server = s.errors.get(idOf(row))
-    const mapped = server?.size
-      ? mapErrors(Object.fromEntries([...server].map(([p, m]) => [p ? `0.${p}` : '0', m])), ids)
-      : null
-    const rowMessages = mapped?.rows.get(0) ?? []
-    const client = clientOf(row)
-    const dup = dupOf(row)
-    if (!mapped && !client && !dup) return
-    let found: Map<string, Issue> | undefined
-    let error = false
-    columns.forEach((def, c) => {
-      const messages = [...(c === 0 ? rowMessages : []), ...(mapped?.cells.get(0)?.get(def.id) ?? [])]
-      const issue = messages.length
-        ? ({ level: 'error', message: messages.join('\n') } as Issue)
-        : ((def.id === key ? dup : undefined) ?? client?.get(def.id))
-      if (!issue) return
-      ;(found ??= new Map()).set(def.id, issue)
-      if (issue.level === 'error') {
-        error = true
-        issues.order.push({ row: r, col: c })
-      }
-    })
-    if (found) issues.cells.set(r, found)
-    if (rowMessages.length) issues.rows.set(r, rowMessages)
-    if (error || rowMessages.length) issues.errorRows++
+  const issues = gatherIssues({
+    rows: viewRows,
+    columns,
+    server: (r) => {
+      const server = s.errors.get(idOf(viewRows[r]!))
+      if (!server?.size) return null
+      const mapped = mapErrors(Object.fromEntries([...server].map(([p, m]) => [p ? `0.${p}` : '0', m])), ids)
+      return { cells: mapped.cells.get(0), rows: mapped.rows.get(0) }
+    },
+    local: (_r, row) => {
+      const client = clientOf(row)
+      const dup = dupOf(row)
+      if (!client && !dup) return null
+      return (def) => (def.id === key ? dup : undefined) ?? client?.get(def.id)
+    },
   })
 
   const fieldIds = new Set(fields.map((d) => d.id))
@@ -217,51 +204,27 @@ export function DataSheet<Row extends object>({
 
   return (
     <div ref={root} className="dt-data-sheet" onKeyDown={onKeyDown}>
-      {readOnly ? (
-        <SheetGrid
-          readOnly
-          rows={viewRows}
-          columns={columns}
-          pinned={{ start: pinStart, end: pinEnd }}
-          label={label}
-          getRowId={idOf}
-          newRow={newRow}
-          // Daraltılmış görünümde boş satır yok: yeni satır Tümü'de eklenir.
-          maxRows={s.viewIds ? viewRows.length : maxRows}
-          density={density}
-          frame={frame}
-          store={store}
-          isNew={isNew}
-          issues={issues}
-          cellMark={cellMark}
-          rowMark={rowMark}
-          rowNo={(i) => s.no.get(idOf(viewRows[i]!)) ?? i + 1}
-          removeLabel={() => t('sheet.menu.remove')}
-          labels={sheet.internal.labels}
-        />
-      ) : (
-        <SheetGrid
-          onRowsChange={onRowsChange}
-          rows={viewRows}
-          columns={columns}
-          pinned={{ start: pinStart, end: pinEnd }}
-          label={label}
-          getRowId={idOf}
-          newRow={newRow}
-          // Daraltılmış görünümde boş satır yok: yeni satır Tümü'de eklenir.
-          maxRows={s.viewIds ? viewRows.length : maxRows}
-          density={density}
-          frame={frame}
-          store={store}
-          isNew={isNew}
-          issues={issues}
-          cellMark={cellMark}
-          rowMark={rowMark}
-          rowNo={(i) => s.no.get(idOf(viewRows[i]!)) ?? i + 1}
-          removeLabel={() => t('sheet.menu.remove')}
-          labels={sheet.internal.labels}
-        />
-      )}
+      <SheetGrid
+        {...(readOnly ? { readOnly: true as const } : { onRowsChange })}
+        rows={viewRows}
+        columns={columns}
+        pinned={{ start: pinStart, end: pinEnd }}
+        label={label}
+        getRowId={idOf}
+        newRow={newRow}
+        // Daraltılmış görünümde boş satır yok: yeni satır Tümü'de eklenir.
+        maxRows={s.viewIds ? viewRows.length : maxRows}
+        density={density}
+        frame={frame}
+        store={store}
+        isNew={isNew}
+        issues={issues}
+        cellMark={cellMark}
+        rowMark={rowMark}
+        rowNo={(i) => s.no.get(idOf(viewRows[i]!)) ?? i + 1}
+        removeLabel={() => t('sheet.menu.remove')}
+        labels={sheet.internal.labels}
+      />
       {s.columnsOpen && (
         <Suspense fallback={null}>
           <ColumnsDialog
