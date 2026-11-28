@@ -11,207 +11,52 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import {
-  useDeferredValue,
-  useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type ClipboardEvent,
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
 } from 'react'
-import type { CellAction, CellActionContext, ColumnDef } from '../types/columns'
+import type { CellActionContext, ColumnDef } from '../types/columns'
 import { generatePassword } from '../core/cells/password'
 import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
-import { decimalPlaces, findOption, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
+import { findOption, isEmptyValue } from '../core/cells/format'
 import { readRowAndScale, writeLayoutVars } from '../core/grid/layout-vars'
 import { RemoteLabels } from '../core/cells/remote-labels'
-import { matchAjaxTexts } from '../core/cells/match-texts'
-import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
-import { cellFillStyle, renderCellContent, type RenderEnv } from '../core/cells/render-cell'
-import { alignOf, isNumericType } from '../core/cells/specs'
-import { useColumnLayout, type LayoutColumn } from '../core/columns/use-column-layout'
-import { getFormat, type Format } from '../core/format'
+import { CellActionMenu } from '../core/cells/cell-actions'
+import { type RenderEnv } from '../core/cells/render-cell'
+import { useColumnLayout } from '../core/columns/use-column-layout'
+import { getFormat } from '../core/format'
 import { HeaderCell } from '../core/grid/header-cell'
-import { pinClasses, pinStyle } from '../core/grid/pin'
-import { RowMenu } from '../core/grid/row-menu'
 import { HeaderGroups, headStyle } from '../core/grid/header-groups'
-import { actionsClasses, actionsStyle, withFill } from '../core/grid/row'
+import { withFill } from '../core/grid/row'
 import { DelegatedTooltip } from '../core/grid/tooltip'
-import type { I18n } from '../core/i18n'
-import { mac, PASTE_KBD, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
+import { mac, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
-import { CellEditor, useParseEnv } from '../core/sheet/cell-editor'
-import { matrixFromClipboard, parseTsv, toHtml, toTsv } from '../core/sheet/clipboard'
 import { GridContextMenu } from './grid-menu'
+import { FindBar, useFind } from './find'
+import { useSheetClipboard } from './use-sheet-clipboard'
+import { GridCell, GutterMark } from './grid-cell'
+import { removeCount, SelectionRowMenu, SelectionSummary } from './grid-parts'
 import { RowDialog } from './row-dialog'
-import { plainText, shownText } from '../core/export/cells'
-import { fold, parseInput } from '../core/sheet/parse'
 import { startDragScroll } from '../core/sheet/drag-scroll'
 import { ScrollBar, useHorizontalScroll } from '../core/sheet/h-scroll'
 import { mapErrors } from '../core/sheet/errors'
 import { collectIssues, nextError, type GridIssues } from '../core/sheet/issues'
 import { CellTip } from './cell-tip'
 import { applyIntent, keyIntent } from '../core/sheet/keyboard'
-import { CELL, createSheetStore, type CellPos, type SheetStore } from '../core/sheet/store'
-import { summarize } from '../core/sheet/summary'
+import { createSheetStore, type CellPos, type SheetStore } from '../core/sheet/store'
 import { scrollParent, usePageRows } from '../core/sheet/use-page-rows'
-import type { Issue } from '../core/sheet/validate'
 
 // Satır no sütunu (handoff 06 §5): 56 px; ⋯ sütunu dolgu 8 + düğme + 8.
 const GUTTER_W = 56
 const FALLBACK_ROW_H = 42
 const FALLBACK_HEAD_H = 36
 const FALLBACK_FOOT_H = 48
-
-function GridCell<Row extends object>({
-  store,
-  col,
-  index,
-  colIndex,
-  row,
-  env,
-  issue,
-  found,
-  onPicked,
-  onWindow,
-  showing,
-  mark,
-  onFillStart,
-}: {
-  onFillStart: (e: PointerEvent) => void
-  /** DataSheet'in hücre işareti (`is-changed`, `is-new`). */
-  mark?: string
-  /** Gösterim (R41): hücreler kilitli görünmez, hepsi okunur. */
-  showing: boolean
-  store: SheetStore<Row>
-  col: LayoutColumn<Row>
-  index: number
-  colIndex: number
-  row: Row | undefined
-  env: RenderEnv
-  issue: Issue | undefined
-  /** ⌘F eşleşmesi. */
-  found: boolean
-  /** Listeden / takvimden seçim onaylandı: odak portaldaydı, aktif hücreye döner. */
-  onPicked: () => void
-  /** Pencere sütununun kalemi. */
-  onWindow: (pos: CellPos) => void
-}) {
-  // Hücre yalnız kendi bayrağını dinler (§5): ok tuşunda yalnız iki hücre yeniden çizilir.
-  const state = useSyncExternalStore(store.subscribe, () => store.cellState(index, colIndex))
-  const def = col.def
-  const value = row ? (def.accessor ? def.accessor(row) : store.read(index, def)) : null
-  const editable = store.canEdit(index, colIndex, row, showing)
-  const lockedTip =
-    !editable && row && def.lockedHint
-      ? typeof def.lockedHint === 'function'
-        ? (def.lockedHint(row, { isNew: store.isNew(index) }) ?? undefined)
-        : def.lockedHint
-      : undefined
-  const cls = [
-    'dt-cell',
-    `is-${alignOf(def)}`,
-    isNumericType(def.type) && 'is-numeric',
-    !editable && !showing && 'is-readonly',
-    state & CELL.active && 'is-active',
-    state & CELL.editing && 'is-editing',
-    state & CELL.selected && 'is-selected',
-    state & CELL.top && 'is-edge-t',
-    state & CELL.bottom && 'is-edge-b',
-    state & CELL.left && 'is-edge-l',
-    state & CELL.right && 'is-edge-r',
-    state & CELL.handle && 'has-handle',
-    state & CELL.fill && 'is-fill',
-    issue && `is-${issue.level}`,
-    found && 'is-found',
-    mark,
-    // Tarih editörünün açıklaması ilk satırda alta açılır (hata balonu kökte, `CellTip`).
-    state & CELL.editing && index === 0 && 'is-tip-below',
-    ...pinClasses(col),
-  ]
-  const tipId = issue ? `dt-fg-tip-${store.rowId(index)}-${colIndex}` : undefined
-  const style: CSSProperties = { ...pinStyle(col), ...(row ? cellFillStyle(def, value) : undefined) }
-  const edit = state & CELL.editing ? store.editing() : null
-  // Düğme yoksa yer de yok: düzenlerken (editör hücrenin tamamını alır) ve boş satırda.
-  if (row && !edit) {
-    Object.assign(style, actionsStyle(def))
-    cls.push(...actionsClasses(def))
-  }
-  // Pencere türünde kalem paketindir (§7), uygulamanın aksiyonlarından önce.
-  const actions: Array<CellAction<Row>> =
-    def.editor?.window && editable
-      ? [
-          {
-            id: 'window',
-            label: env.i18n.t('sheet.edit'),
-            icon: PencilSimpleIcon,
-            run: () => onWindow({ row: index, col: colIndex }),
-          },
-          ...(def.actions ?? []),
-        ]
-      : (def.actions ?? [])
-  return (
-    <div
-      className={cls.filter(Boolean).join(' ')}
-      style={style}
-      role="gridcell"
-      aria-selected={state & (CELL.selected | CELL.active) ? true : undefined}
-      aria-readonly={editable ? undefined : true}
-      data-dt-tip={lockedTip || undefined}
-      aria-required={row && typeof def.required === 'function' && def.required(row) ? true : undefined}
-      aria-invalid={issue?.level === 'error' ? true : undefined}
-      aria-describedby={tipId}
-      tabIndex={state & CELL.active ? 0 : -1}
-      data-row={index}
-      data-col={colIndex}
-    >
-      {edit ? (
-        <CellEditor
-          def={def}
-          row={row}
-          rows={store.rows()}
-          labels={env.labels}
-          text={edit.text}
-          value={edit.draft}
-          onDraft={(v, text) => store.setDraft(v, text)}
-          onPick={(v) => {
-            store.setDraft(v)
-            store.commit()
-            onPicked()
-          }}
-          onCreated={(v, _option, unmatched) =>
-            unmatched === undefined ? store.set({ row: index, col: colIndex }, v) : store.relink(colIndex, unmatched, v)
-          }
-        />
-      ) : (
-        <span className="dt-cell-content">
-          {row ? (
-            content(def, row, value, env)
-          ) : (
-            // Boş satıra yazınca satır doğar (form-grid.md §5).
-            <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>
-          )}
-        </span>
-      )}
-      {row && !edit && actions.length ? (
-        <CellActions actions={actions} row={row} setValue={(v) => store.set({ row: index, col: colIndex }, v)} />
-      ) : null}
-      {state & CELL.handle ? <span className="dt-fill-handle" aria-hidden onPointerDown={onFillStart} /> : null}
-      {issue && (
-        // Ekran okuyucu için; görünen balon kökte (`CellTip`).
-        <span id={tipId} className="dt-sr-only">
-          {issue.message}
-        </span>
-      )}
-    </div>
-  )
-}
 
 /** DataSheet'in ızgarayı genişlettiği yerler (paket içi; FormGrid'in public API'sine girmez, data-sheet.md). */
 export interface SheetGridExtras<Row extends object> {
@@ -357,28 +202,6 @@ export function SheetGrid<Row extends object>({
   }
 
   const labelsVersion = useSyncExternalStore(labels.subscribe, labels.getVersion)
-  // ⌘C senkron, etiket beklenemez: seçim değişince seçimdeki `ajax` hücrelerinin seçeneği sorulur (önbellek tek isteğe
-  // toplar). Yoksa ekranda çizilmemiş satırlar kod yerine kimlikle kopyalanırdı.
-  const prefetch = useEffectEvent((r: { top: number; bottom: number; left: number; right: number }) => {
-    for (let c = r.left; c <= r.right; c++) {
-      const def = defs[c]
-      if (def?.type !== 'ajax') continue
-      for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1); i++) {
-        const value = store.read(i, def)
-        if (!isEmptyValue(value)) labels.option(def.id as string, def.remote, value as string | number)
-      }
-    }
-  })
-  useEffect(() => {
-    let seen = ''
-    return store.subscribe(() => {
-      const r = store.range()
-      const key = r ? `${r.top}:${r.bottom}:${r.left}:${r.right}` : ''
-      if (key === seen) return
-      seen = key
-      if (r) prefetch(r)
-    })
-  }, [store])
   const env: RenderEnv & { labelsVersion: number } = {
     fmt: getFormat(ctx.locale),
     i18n: ctx.i18n,
@@ -548,26 +371,8 @@ export function SheetGrid<Row extends object>({
     focusActive()
   }
 
-  // ⌘F (form-grid.md §8.1): görünen metinde arar, satır gizlemez. null: kutu kapalı.
-  const [find, setFind] = useState<string | null>(null)
-  // 1000×30'da tarama ~70 ms: kutu hemen yazar, eşleşmeler ertelenmiş değerle gelir.
-  const deferred = useDeferredValue(find)
-  const query = deferred ? fold(deferred, ctx.locale) : ''
-  const found: CellPos[] = []
-  if (query)
-    for (let r = 0; r < rows.length; r++)
-      for (let c = 0; c < defs.length; c++)
-        if (fold(shownText(defs[c]!, rows[r]!, store.read(r, defs[c]!), env), ctx.locale).includes(query))
-          found.push({ row: r, col: c })
-  const foundKeys = new Set(found.map((p) => `${p.row}:${p.col}`))
-  const goToMatch = (dir: 1 | -1) => {
-    const to = nextError(found, store.active(), dir)
-    if (to) store.focus(to)
-  }
-  const closeFind = () => {
-    setFind(null)
-    focusActive()
-  }
+  // ⌘F (form-grid.md §8.1).
+  const find = useFind({ store, defs, rows, env, locale: ctx.locale, root, focusActive })
 
   const posOf = (target: EventTarget | null) => {
     const cell = (target as HTMLElement | null)?.closest<HTMLElement>('.dt-cell[data-row][data-col]')
@@ -661,96 +466,20 @@ export function SheetGrid<Row extends object>({
     store.focus(pos)
     if (!store.startEdit()) store.toggle()
   }
-  // Pano (Vue 07 §7): kopyada görünen biçim (geri yapıştırılabilir), yapıştırmada sütunun çözümlemesi. Editör açıkken
-  // olay editörün input'unundur.
-  const parseEnv = useParseEnv()
   const [notice, setNotice] = useState<string | null>(null)
   // ⌥↵ ile açılan hücre aksiyon menüsü.
   const [actionMenu, setActionMenu] = useState<{ pos: CellPos; anchor: HTMLElement } | null>(null)
-  const selection = () => {
-    const r = store.range()
-    const matrix: string[][] = []
-    if (!r || store.editing()) return matrix
-    for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1); i++) {
-      const line: string[] = []
-      for (let c = r.left; c <= r.right; c++) {
-        const def = defs[c]!
-        const value = store.read(i, def)
-        line.push(plainText(def, rows[i]!, value, env))
-      }
-      matrix.push(line)
-    }
-    return matrix
-  }
-  // Son kopyanın ham değerleri: aynı metin geri yapıştırılınca pencere sütununun nesnesi bütün gelir (§7). `ajax`
-  // değeri de aynı sütuna kopyadan gelir: metin onun kimliğidir, `match` kodu arar, kimliği bulamaz.
-  const copied = useRef<{ tsv: string; values: unknown[][]; ids: string[] } | null>(null)
-  const remember = (matrix: string[][]) => {
-    const r = store.range()!
-    const tsv = toTsv(matrix)
-    copied.current = {
-      tsv,
-      values: matrix.map((line, i) => line.map((_, j) => store.read(r.top + i, defs[r.left + j]!))),
-      ids: defs.slice(r.left, r.right + 1).map((d) => d.id),
-    }
-    return tsv
-  }
-  // Pano satır sonlarını değiştirebilir (Windows \r\n, Excel sondaki satır sonu).
-  const isOwn = (text: string) => text.replace(/\r\n?/g, '\n').replace(/\n$/, '') === copied.current?.tsv
-  const onCopy = (e: ClipboardEvent, cut = false) => {
-    const matrix = posOf(e.target) ? selection() : []
-    if (!matrix.length) return
-    e.preventDefault()
-    e.clipboardData?.setData('text/plain', remember(matrix))
-    e.clipboardData?.setData('text/html', toHtml(matrix))
-    if (cut) store.clear()
-  }
-  const paste = async (matrix: string[][], own: boolean) => {
-    const at = store.range()
-    if (!at || !matrix.length) return
-    // `ajax` sütununa gelen metinler (kod) uygulamanın `match`'iyle seçeneğe çevrilir; seçenek `onChange`'e de gider.
-    // Tek değer seçili aralığa yayılır (store.paste): aralığın her sütunu o değerle sorulur.
-    const single = matrix.length === 1 && matrix[0]!.length === 1
-    const width = single ? at.right - at.left + 1 : Math.max(...matrix.map((m) => m.length))
-    const columns = Array.from({ length: width }, (_, j) => ({
-      def: defs[at.left + j],
-      texts: single ? [matrix[0]![0]!] : matrix.map((m) => m[j] ?? ''),
-    }))
-    // Eşleme hata verirse yapıştırma yapılmaz; hatayı kullanıcıya uygulamanın istemcisi söyler.
-    const found = await matchAjaxTexts(columns, labels).catch(() => null)
-    if (!found) return
-    const { skipped } = store.paste(matrix, (def, text, i, j) => {
-      if (def.editor?.window) return own ? copied.current!.values[i]?.[j] : undefined
-      if (own && def.type === 'ajax' && copied.current!.ids[j] === def.id) return copied.current!.values[i]?.[j]
-      const hit = found.get(def.id)?.get(text.trim())
-      if (hit) return hit.value
-      return def.type === 'ajax' ? text.trim() || null : parseInput(def as ColumnDef, text, parseEnv)
-    })
-    setNotice(skipped ? ctx.i18n.t('sheet.pasteSkipped', { count: skipped, max: maxRows ?? 0 }) : null)
-    focusActive()
-  }
-  // Menüden pano: tarayıcı izin isteyebilir; reddedilirse bir şey olmaz (kısayollar izinsiz çalışır).
-  const menuCopy = async (cut = false) => {
-    const matrix = selection()
-    if (!matrix.length) return
-    const item = new ClipboardItem({
-      'text/plain': new Blob([remember(matrix)], { type: 'text/plain' }),
-      'text/html': new Blob([toHtml(matrix)], { type: 'text/html' }),
-    })
-    if (
-      await navigator.clipboard.write([item]).then(
-        () => true,
-        () => false,
-      )
-    )
-      if (cut) store.clear()
-  }
-  const menuPaste = async () => {
-    const text = await navigator.clipboard.readText().catch(() => null)
-    // İzin yoksa (ya da pano boşsa) kısayolu söyler: ⌘V her zaman çalışır.
-    if (text) await paste(parseTsv(text), isOwn(text))
-    else setNotice(ctx.i18n.t('sheet.pasteDenied', { kbd: PASTE_KBD }))
-  }
+  const { onCopy, onPaste, menuCopy, menuPaste } = useSheetClipboard({
+    store,
+    defs,
+    rows,
+    env,
+    labels,
+    maxRows,
+    inGrid: (target) => !!posOf(target),
+    focusActive,
+    notify: setNotice,
+  })
   // Silme paketin eylemidir (form-grid.md §5): seçili satırlar birlikte; uygulamanın eylemleri üstünde.
   const removeAction: RowAction<Row> = {
     id: 'remove',
@@ -798,18 +527,12 @@ export function SheetGrid<Row extends object>({
     const r = store.range()
     if (!r || pos.row < r.top || pos.row > r.bottom || pos.col < r.left || pos.col > r.right) store.focus(pos)
   }
-  const onPaste = (e: ClipboardEvent) => {
-    if (store.editing() || !posOf(e.target)) return
-    e.preventDefault()
-    void paste(matrixFromClipboard(e.clipboardData), isOwn(e.clipboardData?.getData('text/plain') ?? ''))
-  }
 
   const onKeyDown = (e: KeyboardEvent) => {
     setNotice(null)
     if (search && (mac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 'f' && posOf(e.target) && !store.editing()) {
       e.preventDefault()
-      setFind((f) => f ?? '')
-      requestAnimationFrame(() => root.current?.querySelector<HTMLInputElement>('.dt-find input')?.select())
+      find.open()
       return
     }
     // Yalnız hücrenin kendisinde: ⋯ düğmesi ve başlık kendi tuşlarını kullanır.
@@ -903,7 +626,7 @@ export function SheetGrid<Row extends object>({
             row={row}
             env={env}
             issue={rowIssues?.get(col.id)}
-            found={foundKeys.has(`${index}:${c}`)}
+            found={find.has(index, c)}
             onPicked={focusActive}
             onWindow={openWindow}
             showing={readOnly}
@@ -980,31 +703,7 @@ export function SheetGrid<Row extends object>({
       onPaste={readOnly ? undefined : onPaste}
       onClick={onClick}
     >
-      {find !== null && (
-        <div className="dt-find">
-          <div className="dt-find-box">
-            <span className="dt-input">
-              <input
-                value={find}
-                aria-label={ctx.i18n.t('sheet.find')}
-                placeholder={ctx.i18n.t('sheet.find')}
-                onChange={(e) => setFind(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault()
-                    goToMatch(e.shiftKey ? -1 : 1)
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    closeFind()
-                  }
-                }}
-              />
-            </span>
-            {query && <FindCount store={store} found={found} i18n={ctx.i18n} />}
-          </div>
-        </div>
-      )}
+      <FindBar find={find} store={store} i18n={ctx.i18n} />
       <div ref={head} className="dt-fg-head">
         <div className="dt-head" role="row" aria-rowindex={1} style={headStyle(layout)}>
           <div className="dt-head-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="columnheader">
@@ -1169,134 +868,5 @@ export function SheetGrid<Row extends object>({
         />
       )}
     </div>
-  )
-}
-
-/** DataSheet satır işareti (Vue 07 §3): değişti accent kare, yeni accent +. */
-function GutterMark({ mark, i18n }: { mark: 'changed' | 'new' | undefined; i18n: I18n }) {
-  if (mark === 'new')
-    return (
-      <PlusIcon size={13} weight="bold" className="dt-mark is-new" role="img" aria-label={i18n.t('sheet.addedRow')} />
-    )
-  if (mark === 'changed') return <span className="dt-mark is-changed" role="img" aria-label={i18n.t('sheet.changed')} />
-  return null
-}
-
-/** Boş hücrede `placeholder` soluk yazılır; değer değildir (form-grid.md §3.2). */
-function content<Row extends object>(def: ColumnDef<Row>, row: Row, value: unknown, env: RenderEnv) {
-  const hint = isEmptyValue(value) ? def.placeholder?.(row) : null
-  return hint ? <span className="dt-cell-placeholder">{hint}</span> : renderCellContent(def, row, value, env)
-}
-
-/**
- * Alt çubuğun seçim özeti (form-grid.md §4): iki ve daha çok hücre seçiliyken. Seçimi kendisi dinler; ok tuşunda
- * ızgara yeniden çizilmez. Değerler veriden, sayılar seçimdeki sütunların en çok hanesiyle biçimlenir.
- */
-/** "3 / 12": aktif hücre kaçıncı eşleşme (değilse 0); seçime abone, ızgara yeniden çizilmez. */
-function FindCount<Row extends object>({
-  store,
-  found,
-  i18n,
-}: {
-  store: SheetStore<Row>
-  found: CellPos[]
-  i18n: I18n
-}) {
-  const index = useSyncExternalStore(store.subscribe, () => {
-    const a = store.active()
-    return a ? found.findIndex((p) => p.row === a.row && p.col === a.col) + 1 : 0
-  })
-  return (
-    <span className="dt-find-count" aria-live="polite">
-      {i18n.t('sheet.findCount', { index, total: found.length })}
-    </span>
-  )
-}
-
-/** Silinecek satır sayısı: `index` seçimdeyse seçimdeki dolu satırlar, değilse 1 (-1: seçime bakar). */
-function removeCount<Row extends object>(store: SheetStore<Row>, index: number) {
-  const r = store.range()
-  if (!r || (index >= 0 && (index < r.top || index > r.bottom))) return 1
-  return Math.max(1, Math.min(r.bottom, store.rows().length - 1) - r.top + 1)
-}
-
-// ⋯ seçime abone: "N satırı sil" etiketi menü açılmadan doğru olmalı; yalnız bu satırın sayısı değişince çizilir.
-function SelectionRowMenu<Row extends object>({
-  store,
-  row,
-  index,
-  actions,
-}: {
-  store: SheetStore<Row>
-  row: Row
-  index: number
-  actions: (count: number) => Array<RowAction<Row>>
-}) {
-  const count = useSyncExternalStore(store.subscribe, () => removeCount(store, index))
-  return (
-    <RowMenu row={row} label={String(index + 1)} actions={actions(count)} inline={false} reserve onOpen={() => {}} />
-  )
-}
-
-function SelectionSummary<Row extends object>({
-  store,
-  columns,
-  fmt,
-  i18n,
-}: {
-  store: SheetStore<Row>
-  columns: ReadonlyArray<ColumnDef<Row>>
-  fmt: Format
-  i18n: I18n
-}) {
-  const key = useSyncExternalStore(store.subscribe, () => {
-    const r = store.range()
-    return r && (r.bottom > r.top || r.right > r.left) ? `${r.top}:${r.bottom}:${r.left}:${r.right}` : ''
-  })
-  if (!key) return null
-  const [top, bottom, left, right] = key.split(':').map(Number) as [number, number, number, number]
-  const cells: Array<readonly [unknown, boolean]> = []
-  let dp = 0
-  // Sondaki sıfırlar sütunun en az ondalığına kadar (hücredeki gibi): "250", "250,0000" değil.
-  let min = 0
-  for (let c = left; c <= right; c++) {
-    const def = columns[c]
-    if (!def) continue
-    const numeric = isNumericType(def.type)
-    if (numeric) {
-      dp = Math.max(dp, decimalPlaces(def as ColumnDef))
-      min = Math.max(min, minDecimalPlaces(def as ColumnDef))
-    }
-    for (let r = top; r <= Math.min(bottom, store.rows().length - 1); r++) cells.push([store.read(r, def), numeric])
-  }
-  const s = summarize(cells)
-  const num = (v: string) => fmt.decimal(v, dp, 'auto', min)
-  return (
-    <span className="dt-status-summary" aria-label={i18n.t('sheet.selectionSummary')}>
-      <span>
-        {i18n.t('sheet.agg.count')}
-        <b>{fmt.int(s.count)}</b>
-      </span>
-      {s.numbers && (
-        <>
-          <span>
-            {i18n.t('sheet.agg.sum')}
-            <b>{num(s.numbers.sum)}</b>
-          </span>
-          <span>
-            {i18n.t('sheet.agg.avg')}
-            <b>{fmt.decimal(s.numbers.average, Math.max(dp, 2), 'auto', Math.max(min, 2))}</b>
-          </span>
-          <span>
-            {i18n.t('sheet.agg.min')}
-            <b>{num(s.numbers.min)}</b>
-          </span>
-          <span>
-            {i18n.t('sheet.agg.max')}
-            <b>{num(s.numbers.max)}</b>
-          </span>
-        </>
-      )}
-    </span>
   )
 }
