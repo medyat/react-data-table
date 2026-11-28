@@ -913,6 +913,64 @@ describe('satır penceresi (§7)', () => {
     return screen.getByRole('dialog')
   }
 
+  it('pencerede eşleşmeyen metinden açılan yeni kayıt aynı metinli öteki satırlara da yazılır', async () => {
+    const create = vi.fn(async (text: string) => ({ value: 's9', label: text }))
+    type P = { location: string | null }
+    const cols: Array<ColumnDef<P>> = [
+      {
+        id: 'location',
+        header: 'Konum',
+        type: 'ajax',
+        remote: {
+          search: async () => ({ items: [], hasMore: false }),
+          resolve: async () => [],
+          match: async (texts) => texts.map(() => null),
+          create,
+        },
+      },
+    ]
+    const onRows = vi.fn()
+    const latest = () => (onRows.mock.lastCall?.[0] ?? []) as P[]
+    function Harness() {
+      const [rows, setRows] = useState<P[]>([])
+      return (
+        <DataTableProvider locale="tr-TR">
+          <FormGrid
+            label="Satırlar"
+            rows={rows}
+            columns={cols}
+            onRowsChange={(next) => {
+              setRows(next)
+              onRows(next)
+            }}
+          />
+        </DataTableProvider>
+      )
+    }
+    render(<Harness />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.paste(cell(0, 0), {
+      clipboardData: {
+        getData: (t: string) => (t === 'text/plain' ? 'MERKEZ / Z-9\nDIS / A-1\nMERKEZ / Z-9' : ''),
+      },
+    })
+    await flush()
+    const dialog = await open(0)
+    const input = within(dialog).getByRole('combobox', { name: 'Konum' })
+    fireEvent.keyDown(input, { key: 'ArrowDown' })
+    const item = await waitFor(() => {
+      const found = [...document.querySelectorAll('[role=option]')].find((o) => o.textContent?.includes('MERKEZ / Z-9'))
+      expect(found).toBeTruthy()
+      return found!
+    })
+    fireEvent.click(item)
+    await flush()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tamam' }))
+    await flush()
+    await waitFor(() => expect(latest().map((r) => r.location)).toEqual(['s9', 'DIS / A-1', 's9']))
+  })
+
   it('alt başlıkta ajax değeri kimlik değil etiketidir', async () => {
     type P = { product: string | null; qty: number | null }
     const cols: Array<ColumnDef<P>> = [

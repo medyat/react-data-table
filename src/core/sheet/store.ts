@@ -520,10 +520,17 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     set(pos: CellPos, value: unknown) {
       if (canEdit(pos.row, pos.col)) write([{ ...pos, value }], 'edit')
     },
-    /** Birden çok hücre tek düzenleme adımında (tek geri al); kilitli hücre atlanır. */
-    setMany(cells: Array<CellPos & { value: unknown }>) {
-      const allowed = cells.filter((c) => canEdit(c.row, c.col))
-      if (allowed.length) write(allowed, 'edit')
+    /**
+     * Sütunda `from` değerini taşıyan hücreler `to` olur, tek geri al adımında; kilitli hücre ve `skip` satırı atlanır.
+     * Eşleşmeyen metinden açılan yeni kayıt içindir: içe aktarmada aynı metin (konum, kategori) çok satıra gelir, yalnız
+     * düzenlenen hücre bağlansa ötekiler kayıt açılmış olsa da "seçenek değil" kalırdı.
+     */
+    relink(col: number, from: unknown, to: unknown, skip?: number) {
+      const id = o.columns[col]!.id
+      const cells = rows.flatMap((row, i) =>
+        i !== skip && readPath(row, id) === from && canEdit(i, col) ? [{ row: i, col, value: to }] : [],
+      )
+      if (cells.length) write(cells, 'edit')
     },
     /**
      * Yapıştırma (Vue 07 §7): aktif hücreden başlar; tek değer + aralık seçiliyse aralığın hepsine yazılır. Kilitli hücre

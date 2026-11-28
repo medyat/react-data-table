@@ -605,7 +605,7 @@ oturunca çıkar.
 - Eşleşmeyen metinde "Yeni kayıt" o metinle açılır ("“MERKEZ / Z-9” ile yeni kayıt"): metin seçenek değil, kullanıcının
   yazdığıdır. Hücrede gerçek bir seçenek varken kutudaki ad yeni kayda gitmez (önceki davranış).
 - Eşleşmeyen metinden açılan yeni kayıt, sütunda aynı metni taşıyan bütün hücrelere tek geri al adımında yazılır
-  (`store.setMany`). İçe aktarmada aynı metin çok satıra gelir; yalnız düzenlenen hücre bağlansaydı ötekiler kayıt açılmış
+  (`store.relink`; satır penceresinde taslak satır Tamam'da, ötekiler hemen). İçe aktarmada aynı metin çok satıra gelir; yalnız düzenlenen hücre bağlansaydı ötekiler kayıt açılmış
   olsa da "seçenek değil" kalıyordu (Swors lot toplu kaydında "MERKEZ / MERKEZ"). Gerçek bir seçeneği olan hücreden açılan
   kayıt yalnız o hücreye yazılır.
 

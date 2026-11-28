@@ -202,7 +202,11 @@ function RowForm<Row extends object>({ store, defs, index, labels, issues, onInd
               value={value}
               onDraft={(v) => change(col, v === '' ? null : v)}
               onPick={(v) => change(col, v)}
-              onCreated={(v, option) => change(col, v, option)}
+              onCreated={(v, option, unmatched) => {
+                change(col, v, option)
+                // Bu satır pencerenin taslağıdır, Tamam'da yazılır; ötekiler hemen bağlanır.
+                if (unmatched !== undefined) store.relink(col, unmatched, v, index)
+              }}
             />
           )}
         </div>

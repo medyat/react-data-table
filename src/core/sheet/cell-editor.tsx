@@ -60,7 +60,11 @@ export interface CellEditorProps<Row extends object> {
   /** Listeden / takvimden seçim: taslağı yazıp onaylar; imleç hücrede kalır. */
   onPick: (value: unknown) => void
   /** `ajax` "yeni kayıt"tan dönen seçenek: editör o sırada kapanmış olabilir, yazma çağıranın işidir. */
-  onCreated?: (value: unknown, option: OptionDef) => void
+  /**
+   * `ajax` "yeni kayıt"tan dönen seçenek: editör o sırada kapanmış olabilir, yazma çağıranın işidir. `unmatched`: hücrede `match`'te bulunamamış metin vardı; kayıt o metni taşıyan bütün
+   * hücrelere yazılır (`store.relink`).
+   */
+  onCreated?: (value: unknown, option: OptionDef, unmatched?: unknown) => void
   /** Satır penceresinin alanı: açılışta odak almaz, liste kendiliğinden açılmaz, uzun metin yerinde yazılır. */
   field?: boolean
   /** Pencere alanı: etiketin bağlandığı id ve hata (`aria-invalid`). */
@@ -471,7 +475,7 @@ function AjaxCell<Row extends object>({
     void remote.create?.(typed).then((option) => {
       if (!option) return
       labels.seed(def.id, [option])
-      onCreated?.(option.value, option)
+      onCreated?.(option.value, option, labels.isUnmatched(def.id, value) ? value : undefined)
     })
   }
   return (
