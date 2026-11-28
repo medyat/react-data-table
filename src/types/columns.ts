@@ -245,7 +245,10 @@ export interface BaseColumn<Row, V = unknown> {
    * ya da F2 uygulamanın penceresini açar. Değer ⌘C / ⌘V / ⌘D ile bütün olarak taşınır; temizleme atlar.
    */
   editor?: { window: ComponentType<WindowEditorProps<Row>> }
-  /** `select`'te seçeneği kapatır: liste soluk gösterir, seçilemez (taksit her satırda bir kez). */
+  /**
+   * `select`'te seçeneği kapatır: liste soluk gösterir, seçilemez (taksit her satırda bir kez). Yalnız listenindir:
+   * yapıştırma, ⌘D ve içe aktarma kapalı seçeneği yazar; kuralı `validate`'te de yazın (form-grid.md).
+   */
   optionEnabled?: (option: OptionDef, row: Row, rows: readonly Row[]) => boolean
   /** Hata: hücre kırmızı, balonda mesaj. */
   validate?: Validator<Row>

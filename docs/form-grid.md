@@ -99,7 +99,7 @@ Her biri bir panodan çıktı; pano yoksa alan da yok.
 | Alan | İmza | Neden (pano) |
 |---|---|---|
 | `required` | `boolean \| (row) => boolean` | Vue'da yalnız `boolean`. Çıkış konumu yalnız Stok takipli satırda zorunlu (S1a). Fonksiyonsa header yıldız taşımaz. |
-| `optionEnabled` | `rows` üçüncü parametre | Taksit her satırda bir kez (G1a). |
+| `optionEnabled` | `rows` üçüncü parametre | Taksit her satırda bir kez (G1a). Yalnız listenin kolaylığıdır: yapıştırma, ⌘D, tutamaç ve içe aktarma listeden geçmez, kapalı seçeneği yazar. Kural `validate`'te de yazılır; hangi satırın fazla olduğunu (ilk gelen kalır) yalnız uygulama bilir, paket ikisini birden kırmızı yapardı (2026-11-28). |
 | `remote.search` | `ctx.row` eklenir | Konum seçicisi satırdaki ürünün stoklu raflarını ister (1h, S1a). Boş satırda `row` yok. |
 | `remote.match` | `(texts, { signal }) => Promise<(O \| null)[]>` | Excel'den ürün kodu ya da adı yapıştırılır; seçenek `onChange`'e gider, boş yapıştırılan Ad üründen dolar (1b). Paket metinleri tek çağrıda verir, parçalamak uygulamanın (sunucunun sınırını o bilir); bulunamayan metin değer olarak kalır, hücre onu `resolve` ile sormaz ve "seçenek değil" hatası gösterir (R48). Hata yutulmaz: yapıştırma yapılmaz (R48). Verilmezse metin değerdir. |
 | `placeholder` | `(row) => string \| null` | Boş hücrede başka yerden gelen değer soluk yazılır, değer olmaz: talebin İhtiyaç tarihi (T1a). |
