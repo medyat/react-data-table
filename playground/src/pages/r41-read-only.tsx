@@ -77,7 +77,7 @@ export function R41ReadOnly() {
         getRowId={(r) => r.id}
         rowHeight={auto ? 'auto' : undefined}
         frame={frame}
-        onRowOpen={(r) => setOpened(r.code)}
+        onRowOpen={({ row }) => setOpened(row.code)}
         rowActions={[{ id: 'note', label: 'Copy code', run: (r) => void navigator.clipboard.writeText(r.code) }]}
       />
     </div>

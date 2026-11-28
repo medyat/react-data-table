@@ -1,4 +1,5 @@
 // FormGrid (R34, docs/form-grid.md): formun içindeki satır dizisi; kontrollü, kaydetmez.
+import type { KeyboardEvent, MouseEvent } from 'react'
 import type { Density } from './core'
 import type { ColumnDef, OptionDef } from './columns'
 import type { RowAction } from './list'
@@ -26,7 +27,7 @@ interface FormGridBase<Row extends object> {
   /** Satır sınırı: dolunca alttaki boş satır kaybolur. */
   maxRows?: number
   /** false: ⌘F ızgara araması kapalı, tarayıcınınki çalışır (form-grid.md §8.1). */
-  search?: boolean
+  find?: boolean
   /** Varsayılan true: satırda kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7). */
   rowDialog?: boolean
   /** ⋯ menüsü. */
@@ -53,8 +54,11 @@ interface FormGridEditing<Row extends object> extends FormGridBase<Row> {
 interface FormGridShowing<Row extends object> extends FormGridBase<Row> {
   readOnly: true
   onRowsChange?: undefined
-  /** Verilirse satırda aç düğmesi ve ⌘↵ satırı açar (satır detayı uygulamanın). */
-  onRowOpen?: (row: Row) => void
+  /**
+   * Verilirse satırda aç düğmesi, çift tık ve ⌘↵ satırı açar (satır detayı uygulamanın). Listedeki `onRowOpen` ile aynı
+   * biçim; ızgarada link olmadığı için `href` yok.
+   */
+  onRowOpen?: (open: { row: Row; event: MouseEvent | KeyboardEvent }) => void
   /** `auto`: satır içeriği kadar uzar (çok satırlı hücre); varsayılan yoğunluğun sabit yüksekliği. */
   rowHeight?: 'auto'
 }

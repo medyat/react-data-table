@@ -23,10 +23,10 @@ const warned = new Set<string>()
 function fieldsOf<Row extends object>(
   columns: Array<ColumnDef<Row>>,
   visible: Set<string>,
-  rowKey: string,
+  keyField: string | null,
   extra: string[] = [],
 ): string[] {
-  const out = new Set([rowKey])
+  const out = new Set(keyField ? [keyField] : [])
   for (const c of columns) {
     if (!visible.has(c.id as string)) continue
     if (!c.accessor) out.add(c.id as string)
@@ -58,8 +58,9 @@ export function useDataTable<Row extends object>(options: UseDataTableOptions<Ro
       }
       return false
     })
-  const rowKey = options.rowKey ?? 'id'
-  const rowId = (row: Row) => String(readPath(row, rowKey))
+  const rowId = options.getRowId ?? ((row: Row) => String(readPath(row, 'id')))
+  // Varsayılan kimliğin alanı isteğe kendiliğinden girer; uygulamanın kimliği kendi `fields`'iyle gelir.
+  const keyField = options.getRowId ? null : 'id'
   const prefs = usePreferences(options.id, ctx.preferences, {
     density: 'standard',
     verticalLines: false,
@@ -145,7 +146,7 @@ export function useDataTable<Row extends object>(options: UseDataTableOptions<Ro
 
   // Sütun taşımak ya da gizlemek isteği değiştirmez (R4): alanlar yalnızca yeni görünen sütunla, ya da sorgu değişince
   // yeniden kurulur. Önceki isteğin alanları render'lar arasında saklanır.
-  const visible = fieldsOf(columns, new Set(layout.columns.map((c) => c.id)), rowKey, options.fields)
+  const visible = fieldsOf(columns, new Set(layout.columns.map((c) => c.id)), keyField, options.fields)
   const identity = JSON.stringify([state.search, state.filters, state.sort, state.page, state.pageSize])
   const [sent, setSent] = useState({ identity, fields: visible })
   let fields = sent.fields

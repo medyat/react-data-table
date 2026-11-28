@@ -40,8 +40,7 @@ oradaki kodlardır (1a, F3a, G1a…).
   maxRows={12}                     // dolunca boş satır kaybolur (§5)
   rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
-  reorderable={false}              // varsayılan false (§5)
-  search                           // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır
+  find                             // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır
 />
 ```
 
@@ -52,9 +51,10 @@ oradaki kodlardır (1a, F3a, G1a…).
 - **Satır kimliği:** `getRowId(row)` verilmezse paket satıra geçici kimlik verir (seçim ve geri al için); kimlik
   `rows`'a yazılmaz. Uygulama bir satırı yeni nesneyle değiştirince (sunucudan gelen fiyat, form kütüphanesinin
   kopyası) kimlik aynı sıradaki eski nesneden devralınır; `getRowId` bu yüzden isteğe bağlıdır. Devralma, satırların
-  sırası değiştirilip aynı anda kopyalandığında tutmaz: sıralanabilir ızgarada (`reorderable`) `getRowId` verilir.
-- Boş satıra yazınca doğan satır `kind: 'edit'`, yapıştırmayla doğanlar `'paste'` bildirilir. "Araya ekle" yalnız
-  `reorderable` ile gelir (§5); o gelince `'insert'` eklenir.
+  sırası değiştirilip aynı anda kopyalandığında tutmaz: sıralama gelince (§5) `getRowId` verilir. Ad ve biçim listedeki
+  `getRowId` ile aynıdır.
+- Boş satıra yazınca doğan satır `kind: 'edit'`, yapıştırmayla doğanlar `'paste'` bildirilir. "Araya ekle" sıralamayla
+  gelir (§5); o gelince `'insert'` eklenir.
 
 ## 3. Sütunlar: tek sözleşme
 
@@ -168,7 +168,7 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
   söyler. `minRows` yok: en az bir satır kuralı sunucunun hatasıdır, alanın altında yazar.
 - **Silme:** ⋯ ve sağ tık menüsünde; seçili satırlar birlikte ("3 satırı sil"); seçim dışındaki satırın ⋯'u yalnız
   o satırı siler. Paketin öğesidir, `rowActions`'ın altında; geri al satırları yerine koyar.
-- **Sıra:** `reorderable` kapalıyken sürükleme ve "araya ekle" yok, yeni satır sona (belge satırlarında `sq` yok).
+- **Sıra:** FormGrid'de henüz sürükleme ve "araya ekle" yok, yeni satır sona (belge satırlarında `sq` yok).
 - **Boyut:** 1000 satır × 30 sütunda donmaz. Satırlar sanal (sabit satır yüksekliği), sütunlar değil; aktif hücre
   ve seçim satır dışı depoda, hücre yalnız kendi durumunu dinler; geri al değişiklik farkı tutar; kopyala, seçim
   özeti ve "hataya git" DOM'dan değil veriden. 1000×30 fixture ile ölçülür.
@@ -264,7 +264,7 @@ Satırlar sanal çizildiği için tarayıcının ⌘F'si ekran dışını bulmaz
   metninde arar (biçimlenmiş tutar, seçeneğin adı).
 - ⌘F yalnız odak ızgaradayken kutuyu açar; formun başka yerinde tarayıcınınki çalışır. Eşleşmeler vurgulanır,
   kutuda "3 / 12"; Enter sonraki, ⇧Enter önceki: ızgara kayar, hücre aktif olur. Esc kutuyu kapatır, odak hücrede kalır.
-- `search={false}` kapatır: ⌘F tarayıcıya kalır.
+- `find={false}` kapatır: ⌘F tarayıcıya kalır.
 
 ## 9. Kapsam dışı
 
@@ -394,7 +394,7 @@ Kaydedilmiş belgenin satırları aynı ızgarayla gösterilir: Excel'deki gibi 
   columns={columns}
   label="Satırlar"
   getRowId={(line) => line.id}
-  onRowOpen={(line) => openLine(line)} // verilirse satırda › düğmesi, çift tık ve ⌘↵ satırı açar
+  onRowOpen={({ row }) => openLine(row)} // verilirse satırda › düğmesi, çift tık ve ⌘↵ satırı açar; listeyle aynı biçim
   rowActions={rowActions}              // verilirse ⋯ (yalnız uygulamanın eylemleri)
   rowHeight="auto"                     // verilirse satır içeriği kadar uzar
   frame={false}                        // çerçevesiz: içinde durduğu kartın kenarına oturur

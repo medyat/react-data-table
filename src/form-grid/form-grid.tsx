@@ -92,7 +92,7 @@ export function SheetGrid<Row extends object>({
   newRow,
   maxRows,
   rowActions = [],
-  search = true,
+  find: findable = true,
   rowDialog: dialog = true,
   density = 'standard',
   frame = true,
@@ -443,7 +443,7 @@ export function SheetGrid<Row extends object>({
     if (touch && readOnly) {
       const at = !(e.target as HTMLElement).closest('button') && posOf(e.target)
       const row = at ? store.rows()[at.row] : undefined
-      if (row) onRowOpen?.(row)
+      if (row) onRowOpen?.({ row, event: e })
       return
     }
     if (store.editing() || e.shiftKey) return
@@ -460,7 +460,7 @@ export function SheetGrid<Row extends object>({
     if (!pos || store.editing()) return
     if (readOnly) {
       const row = store.rows()[pos.row]
-      if (row) onRowOpen?.(row)
+      if (row) onRowOpen?.({ row, event: e })
       return
     }
     if (openWindow(pos)) return
@@ -531,7 +531,13 @@ export function SheetGrid<Row extends object>({
 
   const onKeyDown = (e: KeyboardEvent) => {
     setNotice(null)
-    if (search && (mac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 'f' && posOf(e.target) && !store.editing()) {
+    if (
+      findable &&
+      (mac ? e.metaKey : e.ctrlKey) &&
+      e.key.toLowerCase() === 'f' &&
+      posOf(e.target) &&
+      !store.editing()
+    ) {
       e.preventDefault()
       find.open()
       return
@@ -554,7 +560,7 @@ export function SheetGrid<Row extends object>({
       const row = store.rows()[store.active()?.row ?? -1]
       if (row && onRowOpen) {
         e.preventDefault()
-        onRowOpen(row)
+        onRowOpen({ row, event: e })
       }
       return
     }
@@ -649,7 +655,7 @@ export function SheetGrid<Row extends object>({
                 tabIndex={-1}
                 aria-label={ctx.i18n.t('row.open')}
                 data-dt-tip={`${ctx.i18n.t('row.open')} ${ROW_EDIT_KBD}`}
-                onClick={() => onRowOpen(row)}
+                onClick={(e) => onRowOpen({ row, event: e })}
               >
                 <CaretRightIcon size={16} aria-hidden="true" />
               </button>

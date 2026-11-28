@@ -187,7 +187,7 @@ function Toolbar({
           : 'Değişiklik yok'
   return (
     <div className="pg-sheet-toolbar" role="toolbar" aria-label="Ürünler">
-      {sheet.phone && <strong>Telefonda yalnız görüntülenir</strong>}
+      {sheet.touch && <strong>Dokunmatikte yalnız görüntülenir</strong>}
       {(Object.keys(VIEWS) as Array<keyof typeof VIEWS>).map((v) => (
         <button key={v} type="button" aria-pressed={sheet.view === v} onClick={() => sheet.setView(v)}>
           {VIEWS[v]} {sheet.counts[v]}

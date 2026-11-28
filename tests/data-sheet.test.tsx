@@ -397,12 +397,12 @@ describe('dokunmatik', () => {
     })) as typeof window.matchMedia
     window.innerWidth = 700
     await open()
-    expect(sheet.phone).toBe(false)
+    expect(sheet.touch).toBe(false)
     expect(sheet.readOnly).toBe(false)
     cleanup()
     coarse = true
     await open()
-    expect(sheet.phone).toBe(true)
+    expect(sheet.touch).toBe(true)
     expect(sheet.readOnly).toBe(true)
   })
 })

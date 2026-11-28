@@ -24,8 +24,11 @@ export interface UseDataTableOptions<Row extends object> {
   columns: Array<ColumnDef<Row>>
   /** İstemci modu: satırlar burada verilir, paket sıralar ve sayfalar; `request` kullanılmaz (R4). */
   rows?: Row[]
-  /** Satır kimliği yolu. Varsayılan 'id'. */
-  rowKey?: string
+  /**
+   * Satırın kalıcı kimliği (seçim, açık detay, sıra). Verilmezse `row.id` ve sunucudan `id` alanı istenir; verilirse
+   * kimliğin okuduğu alanlar `fields`'e yazılır (sunucu yalnız istenen alanları gönderir). FormGrid ve DataSheet'te aynı ad.
+   */
+  getRowId?: (row: Row) => string
   /** Verilmezse tercihten (Display › Density), o da yoksa standard. */
   density?: Density
   /** Boş durum, hata ve sayfa metinlerinde: { one: 'order', other: 'orders' }. Verilmezse `id`. */

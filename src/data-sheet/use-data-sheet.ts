@@ -106,7 +106,7 @@ export interface DataSheetInstance<Row extends object> {
   /** Dokunmatik, yükleme ya da kayıt: düzenleme kapalı. */
   readOnly: boolean
   /** Dokunmatik ekran (`pointer: coarse`): salt okunur (D14); pencere genişliğine bakılmaz. Açılışta karar verilir. */
-  phone: boolean
+  touch: boolean
   /**
    * Liste tablosunun Sütunlar penceresini açar: göster / gizle ve sıra. Anahtar başta kilitli, `required` gizlenemez;
    * sabitleme yoktur (ızgara yalnız ilk sütunu sabitler). Düzen oturumludur.
@@ -340,8 +340,8 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
 
   // Dokunmatikte salt okunur (D14): parmakla hücre düzenlenmez. Pencere genişliğine bakılmaz: dar masaüstü penceresinde
   // fare vardır, ızgara yatay kayar.
-  const [phone] = useState(isCoarsePointer)
-  const readOnly = phone || !!options.loading || !!s.saving
+  const [touch] = useState(isCoarsePointer)
+  const readOnly = touch || !!options.loading || !!s.saving
 
   // İstemci kuralları satır nesnesine göre önbellekte: hücre onayı yalnız değişen satırı yeniden doğrular (Vue 07 §18).
   // `validate`'in `rows`'u satır son değiştiğindeki listedir.
@@ -494,7 +494,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     saving: s.saving,
     result: s.result,
     readOnly,
-    phone,
+    touch,
     focusNewRow: () => setState((p) => ({ ...p, view: 'all', viewIds: null, focusNew: true })),
     openColumns: () => {
       // Pencere kapanınca odak açan düğmeye döner; düğme uygulamanın çubuğundadır.

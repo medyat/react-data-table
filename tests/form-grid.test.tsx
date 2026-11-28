@@ -2087,7 +2087,7 @@ describe('gösterim (R41)', () => {
           rows={initial}
           columns={columns}
           rowActions={actions}
-          onRowOpen={onOpen}
+          onRowOpen={onOpen && (({ row }: { row: Line }) => onOpen(row))}
           rowHeight="auto"
         />
       </DataTableProvider>

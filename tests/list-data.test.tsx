@@ -284,6 +284,19 @@ describe('sunucu modu: yükleme geçişleri', () => {
 })
 
 describe('istek (R4)', () => {
+  it('getRowId verilince kimlik alanını uygulama `fields` ile ister: `id` kendiliğinden eklenmez', async () => {
+    let table!: DataTableInstance<Person>
+    render(
+      <Harness
+        result={{ status: 'pending' }}
+        options={{ getRowId: (p) => String(p.name), fields: ['name'] }}
+        onTable={(t) => (table = t)}
+      />,
+    )
+    await flush()
+    expect(table.request.fields).toEqual(['name', 'city', 'score'])
+    expect(table.rowId({ id: 7, name: 'Ayşe' } as Person)).toBe('Ayşe')
+  })
   it('alanlar: satır anahtarı + görünür sütunlar + `fields`; gizlemek ve taşımak isteği değiştirmez, yeni sütun genişletir', async () => {
     let table!: DataTableInstance<Person>
     render(<Harness result={{ status: 'pending' }} onTable={(t) => (table = t)} />)

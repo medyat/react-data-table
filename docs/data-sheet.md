@@ -45,7 +45,7 @@ sheet.save()                            // ⌘S ile aynı; hatalı satır varsa 
 sheet.discard()                         // paketin onayını sorar, taslağı atar
 sheet.saving                            // { done, total } | null
 sheet.result                            // { created, updated, failed } | null: son kayıt, sonraki değişiklikte kalkar
-sheet.readOnly / sheet.phone            // düzenleme kapalı (dokunmatik, yükleme, kayıt) / dokunmatik
+sheet.readOnly / sheet.touch            // düzenleme kapalı (dokunmatik, yükleme, kayıt) / dokunmatik
 sheet.openColumns()                     // liste tablosunun Sütunlar penceresi: göster / gizle, sıra, ilk / son sütunları sabitle (anahtar hep başta)
 sheet.focusNewRow()                     // Tümü'ne geçer, imleç alttaki boş satırın anahtardan sonraki ilk hücresinde
 sheet.importFile()                      // paketin penceresi; Promise<{ updated, added } | null>
@@ -82,7 +82,7 @@ Vue 07 §2'deki düzen, şu farklarla:
   görünümünde numara değişmez, böylece "Satır 214" mesajı her görünümde aynı satırı gösterir. Gutter işaretleri:
   değişti (accent kare), yeni (+), hata (kırmızı ikon).
 - Satırlar sayfa ya da Sheet gövdesiyle kayar, alt çubuk ve yatay çubuk yapışkan (FormGrid §4).
-- **Dokunmatik (D14):** salt okunur (`sheet.phone`); notu uygulama gösterir. Bul ve kopya kalır. Karar giriş aygıtından
+- **Dokunmatik (D14):** salt okunur (`sheet.touch`); notu uygulama gösterir. Bul ve kopya kalır. Karar giriş aygıtından
   (`pointer: coarse`, FormGrid'in satır penceresiyle aynı soru), pencere genişliğinden değil: dar masaüstü penceresinde
   fare vardır, ızgara yatay kayar.
 
