@@ -192,6 +192,8 @@ export function mergeView<Row>(all: Row[], viewIds: Set<string>, next: Row[], id
 }
 
 export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>): DataSheetInstance<Row> {
+  // R33: `when: false` sütun bu kullanıcı için yoktur; pencere, dışa aktarma ve kayıt yalnız `columns`'u görür.
+  const columns = options.columns.filter((c) => c.when !== false)
   const idOf = (row: Row) => (row as { [NEW]?: string })[NEW] ?? options.getRowId(row)
   const newRow = (rows: readonly Row[]) =>
     ({ ...options.newRow?.(rows), [NEW]: `new-${++seq}` }) as unknown as Partial<Row>
@@ -204,8 +206,8 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       errors: new Map(),
       no: new Map([...base.keys()].map((id, i) => [id, i + 1])),
       next: base.size + 1,
-      hidden: new Set(options.columns.filter((c) => c.hidden).map((c) => c.id)),
-      order: options.columns.map((c) => c.id),
+      hidden: new Set(columns.filter((c) => c.hidden).map((c) => c.id)),
+      order: columns.map((c) => c.id),
       pins: { start: 0, end: 0 },
       columnsOpen: false,
       view: 'all',
@@ -221,7 +223,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   const [labels] = useState(() => new RemoteLabels())
   const opener = useRef<HTMLElement | null>(null)
   const [store] = useState(() =>
-    createSheetStore<Row>({ rows: state.rows, columns: options.columns, onRowsChange: () => {} }),
+    createSheetStore<Row>({ rows: state.rows, columns, onRowsChange: () => {} }),
   )
 
   // Uygulama `rows`'u yeniledi (sayfa sayfa yükleme, kayıttan sonra tazeleme): tabana katılır, taslaklar kalır.
@@ -244,7 +246,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     setState(s)
   }
 
-  const fields = options.columns.filter(isField)
+  const fields = columns.filter(isField)
   const changedOf = (row: Row): string[] | null => {
     const base = s.base.get(idOf(row))
     if (!base) return null
@@ -354,7 +356,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     let found = cache.map.get(row)
     if (found !== undefined) return found
     found = null
-    for (const def of options.columns) {
+    for (const def of columns) {
       const value = def.accessor ? def.accessor(row) : readPath(row, def.id)
       const issue = cellIssue(def, value, { row, rows: s.rows, isNew: isNew(row) }, i18n, labels)
       if (issue) (found ??= new Map()).set(def.id, issue)
@@ -368,9 +370,9 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   // Sonradan gelen sütun (özel alanlar geç yüklenir) sırada yoksa sona eklenir.
   const rank = (def: ColumnDef<Row>) => {
     const i = s.order.indexOf(def.id)
-    return i < 0 ? s.order.length + options.columns.indexOf(def) : i
+    return i < 0 ? s.order.length + columns.indexOf(def) : i
   }
-  const ordered = [...options.columns].sort((a, b) => rank(a) - rank(b))
+  const ordered = [...columns].sort((a, b) => rank(a) - rank(b))
   const byKey = new Map<string, string[]>()
   for (const row of s.rows) {
     const v = readPath(row, key)

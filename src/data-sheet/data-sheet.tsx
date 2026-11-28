@@ -272,7 +272,7 @@ export function DataSheet<Row extends object>({
               def,
               visible: !s.hidden.has(def.id),
               pinned: pinStart.includes(def.id) ? 'start' : pinEnd.includes(def.id) ? 'end' : null,
-              canHide: def.required !== true,
+              canHide: def.required !== true && !def.alwaysVisible,
               // Anahtar satırları tanıtır: başta kilitli durur, gizlenmez.
               fixed: def.id === key,
             }))}

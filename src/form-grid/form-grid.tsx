@@ -262,7 +262,7 @@ export function SheetGrid<Row extends object>({
 }: FormGridProps<Row> & SheetGridExtras<Row>) {
   const ctx = useDataTableContext()
   // Paketin kendi hücre aksiyonları uygulamanınkilerden önce gelir.
-  const columns = appColumns.map((def) =>
+  const columns = appColumns.filter((def) => def.when !== false).map((def) =>
     def.type === 'password' && def.generate
       ? {
           ...def,

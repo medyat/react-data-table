@@ -327,6 +327,23 @@ describe('uygulamanın araç çubuğu için komutlar', () => {
     await act(async () => sheet.save())
     expect(onSave.mock.calls[0]![0].rows[0]!.values).toEqual({ code: 'A-1', title: 'Pompa 2' })
   })
+  it('when: false sütun yoktur (pencerede de, kayıtta da); alwaysVisible sütun listedeki gibi gizlenemez', async () => {
+    const onSave = vi.fn<(c: SheetChanges<Product>) => Promise<void>>(async () => {})
+    const cols = columns.map((c) =>
+      c.id === 'note' ? { ...c, hidden: false, when: false } : c.id === 'price' ? { ...c, alwaysVisible: true } : c,
+    ) as Array<ColumnDef<Product>>
+    render(<Harness rows={loaded} onSave={onSave} cols={cols} />)
+    await flush()
+    expect(document.querySelector('.dt-data-sheet .dt-head')?.textContent).not.toContain('Not')
+    await act(async () => sheet.openColumns())
+    await screen.findByRole('switch', { name: /Fiyat/ })
+    expect(screen.queryByRole('switch', { name: /Not/ })).toBeNull()
+    expect(screen.getByRole('switch', { name: /Fiyat/ }).hasAttribute('data-disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }))
+    await write(0, 1, 'Pompa 2')
+    await act(async () => sheet.save())
+    expect(Object.keys(onSave.mock.calls[0]![0].rows[0]!.values)).not.toContain('note')
+  })
   it('Sütunlar penceresi listedeki gibi son sütunu sona sabitler; anahtar başta kalır', async () => {
     await open()
     const head = () => [...document.querySelectorAll<HTMLElement>('.dt-data-sheet .dt-head .dt-head-cell')]

@@ -429,6 +429,8 @@ oturunca çıkar.
 - Neden: yetkiye bağlı sütun (Swors'ta fiyat görmeyene tutarlar) ekranda elle listeden çıkarılıyordu; yeni tutar sütunu
   eklenince liste unutuldu, sütun seçicide boş sütun olarak kaldı. Kural tanımın yanında durunca unutulmaz; sütun her zaman
   tanımlı olduğu için R32 onun koşulunu da tanır (2026-11-22).
+- Üç bileşende de geçerlidir: `FormGrid` ve `DataSheet` de sütunu girişte çıkarır (pencere, dışa aktarma, kayıt). Önce
+  yalnız listede uygulanıyordu; toplu kayıtta listeden alınan yetkili sütun Sütunlar penceresinden açılıp kaydediliyordu (2026-11-28).
 
 ## R34 · Üçüncü bileşen: `FormGrid` (R1'i genişletir)
 

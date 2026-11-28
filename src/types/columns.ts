@@ -191,7 +191,7 @@ export interface BaseColumn<Row, V = unknown> {
   maxWidth?: number
   hidden?: boolean
   /**
-   * R33: false → sütun bu kullanıcı için yoktur: tabloda, Columns dialog'unda, Filter'da, istekte. Durumdaki (adres,
+   * R33: false → sütun bu kullanıcı için yoktur (üç bileşende): tabloda, Columns dialog'unda, Filter'da, istekte, kayıtta. Durumdaki (adres,
    * görünüm) süzgeci ve sıralaması atlanır. Yetki içindir; satır aksiyonunun `when`'i gibi (D34). `hidden` ise gizli
    * başlar ama açılabilir.
    */

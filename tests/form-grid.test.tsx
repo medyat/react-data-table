@@ -70,6 +70,18 @@ describe('FormGrid iskeleti', () => {
     // Başlıkta sütun menüsü yok: formun sütunu gizlenmez, taşınmaz.
     expect(grid.querySelector('.dt-head-menu')).toBeNull()
   })
+  it('when: false sütun çizilmez (yetki, listedeki gibi)', async () => {
+    render(
+      <FormGrid
+        label="Satırlar"
+        rows={initial}
+        onRowsChange={() => {}}
+        columns={columns.map((c) => (c.id === 'gift' ? { ...c, when: false } : c))}
+      />,
+    )
+    await flush()
+    expect(document.querySelector('.dt-form-grid .dt-head')?.textContent).not.toContain('Promosyon')
+  })
   it('resize tutamacına çift tık sütunu varsayılan genişliğine döndürür', async () => {
     render(<Harness />)
     await flush()
