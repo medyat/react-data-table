@@ -6,13 +6,14 @@ import { Fragment, type MouseEvent } from 'react'
 import type { RowAction } from '../../types/list'
 import { useDataTableContext } from '../provider'
 import { DtMenu, DtMenuItem, DtMenuSeparator } from '../ui/menu'
-import { inlineActionsOf } from './inline-actions'
+import { menuActionsOf, separatedAt } from './inline-actions'
 
 export function RowMenu<Row extends object>({
   row,
   label,
   href,
   actions,
+  inline = true,
   reserve,
   onOpen,
 }: {
@@ -22,17 +23,15 @@ export function RowMenu<Row extends object>({
   href?: string
   actions: Array<RowAction<Row>>
   /** Menü boşken ⋯'nın yeri tutulsun mu: sayfada menüsü olan başka satır varsa evet (R23). */
+  /** false: satırda inline düğme çizilmez, inline aksiyon menüde kalır (FormGrid). */
+  inline?: boolean
   reserve: boolean
   onOpen: (event: MouseEvent) => void
 }) {
   const { i18n } = useDataTableContext()
-  // `when(row)` false olan yok (D34); satırda inline çizilen menüde yok (D36); yıkıcılar en altta.
-  const inline = new Set(inlineActionsOf(actions, row))
-  const shown = actions.filter((a) => !inline.has(a) && (!a.when || a.when(row)))
-  const ordered = [...shown.filter((a) => !a.destructive), ...shown.filter((a) => a.destructive)]
+  const ordered = menuActionsOf(actions, row, { inline })
   // Menüde bir şey yoksa ⋯ çizilmez; öteki satırlarla hizalama için yeri kalır.
   if (!href && !ordered.length) return reserve ? <span className="dt-row-more-space" aria-hidden="true" /> : null
-  const firstDestructive = ordered.findIndex((a) => a.destructive)
   const subOf = (a: RowAction<Row>): string | null => {
     const d = a.disabled?.(row)
     return typeof d === 'string' ? d : (a.description ?? null)
@@ -73,7 +72,7 @@ export function RowMenu<Row extends object>({
         const sub = subOf(a)
         return (
           <Fragment key={a.id}>
-            {i > 0 && (a.separatorBefore || i === firstDestructive) && <DtMenuSeparator />}
+            {separatedAt(ordered, i) && <DtMenuSeparator />}
             <DtMenuItem
               destructive={a.destructive}
               twoLine={!!sub}

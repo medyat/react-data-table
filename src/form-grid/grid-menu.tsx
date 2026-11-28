@@ -15,7 +15,7 @@ import {
   SquareIcon,
   TableIcon,
 } from '@phosphor-icons/react'
-import { useState, type ReactElement } from 'react'
+import { Fragment, useState, type ReactElement } from 'react'
 import type { IconComponent } from '../types/columns'
 import type { RowAction } from '../types/list'
 import type { I18n, MessageParams } from '../core/i18n'
@@ -30,6 +30,7 @@ import {
   ROW_KBD,
 } from '../core/interaction/kbd'
 import { DtMenuItem, DtMenuSeparator } from '../core/ui/menu'
+import { menuActionsOf, separatedAt } from '../core/grid/inline-actions'
 
 /** Menü açılışında seçimden okunur. */
 export interface GridMenuInfo<Row> {
@@ -101,7 +102,8 @@ export function GridContextMenu<Row extends object>({
   const info = open ? c.info() : null
   const allLocked = !!info && info.locked === info.cells
   const row = info?.row
-  const shown = row ? info.rowActions.filter((a) => !a.when || a.when(row)) : []
+  // ⋯ menüsüyle aynı sıra ve çizgiler (menuActionsOf); FormGrid satıra düğme çizmez.
+  const shown = row ? menuActionsOf(info.rowActions, row, { inline: false }) : []
   return (
     <ContextMenu.Root
       open={open}
@@ -118,19 +120,21 @@ export function GridContextMenu<Row extends object>({
               <>
                 {/* Satır işlemleri üstte: menü çoğu zaman satıra bir şey yapmak için açılır. Gruplar yalnız çizgiyle ayrılır. */}
                 {row &&
-                  shown.map((a) => {
+                  shown.map((a, i) => {
                     const off = a.disabled?.(row)
                     return (
-                      <Item
-                        key={a.id}
-                        icon={a.icon}
-                        label={a.label}
-                        sub={typeof off === 'string' ? off : a.description}
-                        kbd={a.shortcut}
-                        destructive={a.destructive}
-                        disabled={!!off}
-                        run={() => !off && void a.run(row)}
-                      />
+                      <Fragment key={a.id}>
+                        {separatedAt(shown, i) && <DtMenuSeparator />}
+                        <Item
+                          icon={a.icon}
+                          label={a.label}
+                          sub={typeof off === 'string' ? off : a.description}
+                          kbd={a.shortcut}
+                          destructive={a.destructive}
+                          disabled={!!off}
+                          run={() => !off && void a.run(row)}
+                        />
+                      </Fragment>
                     )
                   })}
                 {row && shown.length > 0 && <DtMenuSeparator />}

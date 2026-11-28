@@ -4,6 +4,24 @@ import type { RowAction } from '../../types/list'
 export const inlineActionsOf = <Row extends object>(actions: Array<RowAction<Row>>, row: Row): Array<RowAction<Row>> =>
   actions.filter((a) => a.inline && (!a.when || a.when(row))).slice(0, 2)
 
+/**
+ * Satırın menüsündeki aksiyonlar (D34, D36): `when(row)` false olan yok, satırda inline çizilen yok, yıkıcılar sonda.
+ * `inline: false`: satıra düğme çizmeyen ızgara (FormGrid) — `inline` listenin görünüm tercihidir, aksiyon menüde kalır.
+ */
+export function menuActionsOf<Row extends object>(
+  actions: Array<RowAction<Row>>,
+  row: Row,
+  { inline = true }: { inline?: boolean } = {},
+): Array<RowAction<Row>> {
+  const drawn = inline ? inlineActionsOf(actions, row) : []
+  const shown = actions.filter((a) => !drawn.includes(a) && (!a.when || a.when(row)))
+  return [...shown.filter((a) => !a.destructive), ...shown.filter((a) => a.destructive)]
+}
+
+/** `menuActionsOf` sırasında i. öğenin üstünde çizgi var mı: `separatorBefore` ya da ilk yıkıcı. */
+export const separatedAt = (ordered: ReadonlyArray<RowAction<never>>, i: number): boolean =>
+  i > 0 && (!!ordered[i]!.separatorBefore || (!!ordered[i]!.destructive && !ordered[i - 1]!.destructive))
+
 const VARIANT = {
   default: 'dt-btn dt-btn-sm dt-btn-primary',
   outline: 'dt-btn dt-btn-sm',

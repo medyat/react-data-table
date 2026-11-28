@@ -38,7 +38,7 @@ oradaki kodlardır (1a, F3a, G1a…).
   errors={errors}                  // Record<string, string>, anahtar "3.detail.delivery_term" (§6)
   newRow={(rows) => ({ … })}       // boş satıra ilk değer yazılınca öbür hücreler (§5)
   maxRows={12}                     // dolunca boş satır kaybolur (§5)
-  rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ menüsü
+  rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
   reorderable={false}              // varsayılan false (§5)
   search                           // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır

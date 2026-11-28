@@ -2120,6 +2120,29 @@ describe('gösterim (R41)', () => {
     expect(document.querySelector('.dt-form-grid .dt-cell-menu')).toBeNull()
   })
 
+  it('satır eylemleri iki menüde aynı: inline olan da menüde, yıkıcı sonda ve çizgiyle ayrılır', async () => {
+    const actions: Array<RowAction<Line>> = [
+      { id: 'rm', label: 'Sil', destructive: true, run: () => {} },
+      { id: 'cp', label: 'Kodu kopyala', inline: true, run: () => {} },
+      { id: 'pr', label: 'Yazdır', run: () => {} },
+    ]
+    render(<Showing actions={actions} />)
+    await flush()
+    const items = (menu: HTMLElement) =>
+      [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map((i) =>
+        i.getAttribute('role') === 'separator' ? '—' : i.textContent,
+      )
+    fireEvent.click(document.querySelector<HTMLElement>('.dt-form-grid .dt-row-more:not(.dt-row-edit)')!)
+    await flush()
+    expect(items(screen.getByRole('menu'))).toEqual(['Kodu kopyala', 'Yazdır', '—', 'Sil'])
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.contextMenu(cell(0, 0))
+    await flush()
+    expect(items(screen.getByRole('menu')).slice(0, 5)).toEqual(['Kodu kopyala', 'Yazdır', '—', 'Sil', '—'])
+  })
+
   it('frame={false} çerçevesiz sınıfı yazar', async () => {
     render(
       <DataTableProvider locale="tr-TR">

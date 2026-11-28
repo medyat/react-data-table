@@ -89,8 +89,8 @@ export interface RowAction<Row = any> {
   /** Yetkiye bağlı: false → ne menüde ne inline (D34). Duruma bağlı pasiflik için `disabled`. */
   when?: (row: Row) => boolean
   /**
-   * ⋯'nın solunda düğme; o satırın menüsünde yer almaz. `icon` varsa 28 px ikon düğmesi, yoksa etiketiyle
-   * çizilir (R23). Satır başına ilk 2 (D36).
+   * Listede ⋯'nın solunda düğme; o satırın menüsünde yer almaz. `icon` varsa 28 px ikon düğmesi, yoksa etiketiyle
+   * çizilir (R23). Satır başına ilk 2 (D36). FormGrid satıra düğme çizmez: aksiyon iki menüsünde de kalır.
    */
   inline?: boolean
   /**

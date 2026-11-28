@@ -1248,7 +1248,9 @@ function SelectionRowMenu<Row extends object>({
   actions: (count: number) => Array<RowAction<Row>>
 }) {
   const count = useSyncExternalStore(store.subscribe, () => removeCount(store, index))
-  return <RowMenu row={row} label={String(index + 1)} actions={actions(count)} reserve onOpen={() => {}} />
+  return (
+    <RowMenu row={row} label={String(index + 1)} actions={actions(count)} inline={false} reserve onOpen={() => {}} />
+  )
 }
 
 function SelectionSummary<Row extends object>({

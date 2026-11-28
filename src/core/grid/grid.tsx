@@ -23,7 +23,7 @@ import { isPlainRowClick } from '../interaction/is-interactive'
 import { useDataTableContext } from '../provider'
 import { HeaderCell, type HeaderSort } from './header-cell'
 import { HeaderGroups, headStyle } from './header-groups'
-import { inlineActionsOf, inlineClass } from './inline-actions'
+import { inlineActionsOf, menuActionsOf, inlineClass } from './inline-actions'
 import { Row, type RowExtras } from './row'
 import { SkeletonRow } from './skeleton-row'
 import type { HandleBind, SortableState } from './sortable-rows'
@@ -209,7 +209,7 @@ export function Grid<Row extends object>({
       inlineW = w
       inlineMax = { icons, text, count: shown.length }
     }
-    hasMenu ||= !!primaryHref?.(r) || rowActions.some((a) => !shown.includes(a) && (!a.when || a.when(r)))
+    hasMenu ||= !!primaryHref?.(r) || menuActionsOf(rowActions, r).length > 0
   }
   // Hiçbir şey çizilmeyen sütun da bir yuva kadardır.
   const menuSlot = hasMenu || !inlineMax.count ? 1 : 0
