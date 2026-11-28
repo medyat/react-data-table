@@ -520,6 +520,11 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     set(pos: CellPos, value: unknown) {
       if (canEdit(pos.row, pos.col)) write([{ ...pos, value }], 'edit')
     },
+    /** Birden çok hücre tek düzenleme adımında (tek geri al); kilitli hücre atlanır. */
+    setMany(cells: Array<CellPos & { value: unknown }>) {
+      const allowed = cells.filter((c) => canEdit(c.row, c.col))
+      if (allowed.length) write(allowed, 'edit')
+    },
     /**
      * Yapıştırma (Vue 07 §7): aktif hücreden başlar; tek değer + aralık seçiliyse aralığın hepsine yazılır. Kilitli hücre
      * atlanır, alttan taşan satırlar yeni satır olur; `maxRows`'u aşanlar alınmaz ve sayısı döner. Tek geri al adımı;

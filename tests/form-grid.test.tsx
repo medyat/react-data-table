@@ -1255,6 +1255,65 @@ describe('ajax listesi', () => {
     expect(create).toHaveBeenCalledWith('MERKEZ / Z-9')
   })
 
+  it('eşleşmeyen metinden açılan yeni kayıt aynı metni taşıyan bütün hücrelere yazılır; başka metin kalır', async () => {
+    const create = vi.fn(async (text: string) => ({ value: 's9', label: text }))
+    type P = { location: string | null }
+    const cols: Array<ColumnDef<P>> = [
+      {
+        id: 'location',
+        header: 'Konum',
+        type: 'ajax',
+        remote: {
+          search: async () => ({ items: [], hasMore: false }),
+          resolve: async () => [],
+          match: async (texts) => texts.map(() => null),
+          create,
+        },
+      },
+    ]
+    const onRows = vi.fn()
+    const latest = () => (onRows.mock.lastCall?.[0] ?? []) as P[]
+    function Harness() {
+      const [rows, setRows] = useState<P[]>([])
+      return (
+        <DataTableProvider locale="tr-TR">
+          <FormGrid
+            label="Satırlar"
+            rows={rows}
+            columns={cols}
+            onRowsChange={(next) => {
+              setRows(next)
+              onRows(next)
+            }}
+          />
+        </DataTableProvider>
+      )
+    }
+    render(<Harness />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.paste(cell(0, 0), {
+      clipboardData: {
+        getData: (t: string) => (t === 'text/plain' ? 'MERKEZ / Z-9\nDIS / A-1\nMERKEZ / Z-9' : ''),
+      },
+    })
+    await flush()
+    expect(latest().map((r) => r.location)).toEqual(['MERKEZ / Z-9', 'DIS / A-1', 'MERKEZ / Z-9'])
+    fireEvent.keyDown(cell(0, 0), { key: 'F2' })
+    await flush()
+    const item = await waitFor(() => {
+      const found = [...document.querySelectorAll('[role=option]')].find((o) => o.textContent?.includes('MERKEZ / Z-9'))
+      expect(found).toBeTruthy()
+      return found!
+    })
+    fireEvent.click(item)
+    await flush()
+    await waitFor(() => expect(latest().map((r) => r.location)).toEqual(['s9', 'DIS / A-1', 's9']))
+    // Kalan hücre hâlâ "seçenek değil"; yeni kayda bağlananlar hata vermez.
+    expect(cell(2, 0).getAttribute('aria-invalid')).toBeNull()
+    expect(cell(1, 0).getAttribute('aria-invalid')).toBe('true')
+  })
+
   it('↓ son seçenekten "yeni"ye iner', async () => {
     type P = { product: string | null }
     const cols: Array<ColumnDef<P>> = [

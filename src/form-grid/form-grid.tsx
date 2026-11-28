@@ -32,6 +32,7 @@ import { matchTexts } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
 import { cellFillStyle, renderCellContent, type RenderEnv } from '../core/cells/render-cell'
 import { alignOf, isNumericType } from '../core/cells/specs'
+import { readPath } from '../core/columns/read-path'
 import { useColumnLayout, type LayoutColumn } from '../core/columns/use-column-layout'
 import { getFormat, type Format } from '../core/format'
 import { HeaderCell } from '../core/grid/header-cell'
@@ -182,7 +183,15 @@ function GridCell<Row extends object>({
             store.commit()
             onPicked()
           }}
-          onCreated={(v) => store.set({ row: index, col: colIndex }, v)}
+          onCreated={(v) => {
+            // `match`'te bulunamayan metinden açılan kayıt, aynı metni taşıyan bütün hücrelere yazılır: içe aktarmada aynı
+            // metin (konum, kategori) çok satıra gelir, yalnız biri bağlansa ötekiler kayıt açılmış olsa da hata kalırdı.
+            const before = row ? readPath(row, def.id) : undefined
+            const rows = env.labels.isUnmatched(def.id, before)
+              ? store.rows().flatMap((r, i) => (readPath(r, def.id) === before ? [i] : []))
+              : [index]
+            store.setMany(rows.map((r) => ({ row: r, col: colIndex, value: v })))
+          }}
         />
       ) : (
         <span className="dt-cell-content">
