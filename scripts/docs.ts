@@ -324,6 +324,24 @@ const REACT_DROPPED_KEYS = [
   // R18: satır menüsünde yerleşik Copy ve "Copied" toast'u yok.
   'row.copyId',
   'cell.copied',
+  // Vue'da olup React'te karşılığı olmayan öğeler (paket incelemesi 16, 2026-11-28): kodda okunmuyordu.
+  'common.apply',
+  'common.close',
+  'common.undo',
+  'common.redo',
+  'common.dismiss',
+  'common.plusMore',
+  'common.copyLink',
+  'kbd.mod',
+  'toolbar.import',
+  'filter.sheetNote',
+  'views.builtIn',
+  'views.onlyYou',
+  'views.updates',
+  'views.keepsUnchanged',
+  'views.editedName',
+  'page.scrollPos',
+  'cell.copy',
 ]
 
 /** 09-i18n.md'deki anahtar tabloları: `| \`key\` | EN | TR |`. */

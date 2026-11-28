@@ -146,5 +146,3 @@ export function useViews(o: ViewsOptions) {
     },
   }
 }
-
-export type ViewsApi = ReturnType<typeof useViews>

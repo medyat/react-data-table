@@ -62,7 +62,7 @@ describe('createI18n', () => {
     })
     expect(i.t('common.cancel')).toBe('Nope')
     expect(i.t('common.apply', { n: 2, entity: entityEn })).toBe('Go 2 order')
-    expect(i.t('common.close')).toBe('Close')
+    expect(i.t('common.clear')).toBe('Clear')
   })
   it('eksik anahtar: anahtar döner, dev modda yalnızca bir kez uyarır', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

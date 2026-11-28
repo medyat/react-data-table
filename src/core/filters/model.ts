@@ -94,7 +94,6 @@ export interface Chip {
 }
 
 export type DateValue = string | { preset: 'today' }
-export type DateRangeValue = { preset: DatePreset } | { from: string; to: string }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 
