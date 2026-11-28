@@ -29,6 +29,7 @@ import { generatePassword } from '../core/cells/password'
 import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
 import { decimalPlaces, findOption, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
+import { readRowAndScale, writeLayoutVars } from '../core/grid/layout-vars'
 import { RemoteLabels } from '../core/cells/remote-labels'
 import { matchAjaxTexts } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
@@ -415,27 +416,10 @@ export function SheetGrid<Row extends object>({
     const el = root.current
     if (!el) return
     const write = () => {
-      el.style.setProperty('--cols', [`${GUTTER_W}px`, layout.cols(), menuW].filter(Boolean).join(' '))
-      el.style.setProperty('--dt-min-w', `calc(${layout.minWidth() + GUTTER_W}px + ${menuW ?? '0px'})`)
+      const pin = writeLayoutVars(el, layout, { lead: [GUTTER_W], menuW })
       // Hücrenin yatay kaydırma payı (sheet.css `scroll-margin`): scrollIntoView yapışkan sütunları bilmez.
-      const pinStart = `${GUTTER_W + layout.start.reduce((w, c) => w + layout.widthOf(c.id), 0)}px`
-      el.style.setProperty('--dt-fg-pin-start', pinStart)
-      // Grup adının yapışma payı (grid.css `.dt-head-group-text`).
-      el.style.setProperty('--dt-pin-start-w', pinStart)
-      el.style.setProperty(
-        '--dt-fg-pin-end',
-        `calc(${layout.end.reduce((w, c) => w + layout.widthOf(c.id), 0)}px + ${menuW ?? '0px'})`,
-      )
-      // Sona sabit sütunlar ⋯ sütununun solunda durur: ofsetlerine onun genişliği eklenir.
-      for (const [name, value] of Object.entries(layout.offsets()))
-        el.style.setProperty(
-          name,
-          layout.start.some((c) => c.offsetVar === name)
-            ? `${parseFloat(value) + GUTTER_W}px`
-            : menuW && layout.end.some((c) => c.offsetVar === name)
-              ? `calc(${value} + ${menuW})`
-              : value,
-        )
+      el.style.setProperty('--dt-fg-pin-start', `${pin.start}px`)
+      el.style.setProperty('--dt-fg-pin-end', `calc(${pin.end}px + ${menuW ?? '0px'})`)
     }
     write()
     return layout.subscribeSizing(write)
@@ -444,15 +428,16 @@ export function SheetGrid<Row extends object>({
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
-    const css = getComputedStyle(el)
-    const row = parseFloat(css.getPropertyValue('--dt-row-h'))
+    const { row, scale } = readRowAndScale(el, FALLBACK_ROW_H)
     const next = {
-      row: Number.isFinite(row) ? row : FALLBACK_ROW_H,
+      row,
       head: head.current?.offsetHeight || FALLBACK_HEAD_H,
       foot: el.querySelector<HTMLElement>('.dt-fg-foot')?.offsetHeight || FALLBACK_FOOT_H,
     }
     setMetrics((p) => (p.row === next.row && p.head === next.head && p.foot === next.foot ? p : next))
-  }, [density])
+    // Genişlikler liste gibi yazı boyutuyla ölçeklenir: DataSheet 15 px yazıda 13 px'e göre kesiyordu.
+    if (scale !== layout.scale) layout.setScale(scale)
+  }, [density, layout])
 
   // Yapışan başlık ve alt çubuk tablonun ucunda değilken köşeleri düzdür: yuvarlak köşenin dışından altından geçen
   // satırlar görünmesin. Kaydırmada React çizilmez, yalnız kökün iki özniteliği yazılır.

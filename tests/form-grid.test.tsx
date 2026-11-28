@@ -3,7 +3,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { TrashIcon } from '@phosphor-icons/react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DataTableProvider } from '../src/core/provider'
 import { FormGrid } from '../src/form-grid/form-grid'
 import type { ColumnDef, FormGridChange, OptionDef, RowAction } from '../src/types'
@@ -110,6 +110,30 @@ describe('FormGrid iskeleti', () => {
     expect(
       [...document.querySelectorAll<HTMLElement>('.dt-form-grid .dt-head-cell[data-col]')].map((h) => h.dataset.col),
     ).toEqual(['code', 'qty', 'gift'])
+  })
+  it('sütun genişliği yazı boyutuyla ölçeklenir (liste gibi): 15 px yazıda 130 → 150', async () => {
+    const real = window.getComputedStyle
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const css = real(el, pseudo)
+      if (!(el as HTMLElement).classList?.contains('dt-form-grid')) return css
+      return new Proxy(css, {
+        get: (t, k) =>
+          k === 'getPropertyValue'
+            ? (name: string) => (name === '--dt-fs' ? '15px' : t.getPropertyValue(name))
+            : Reflect.get(t, k, t),
+      })
+    })
+    onTestFinished(() => spy.mockRestore())
+    render(
+      <FormGrid
+        label="Satırlar"
+        rows={initial}
+        onRowsChange={() => {}}
+        columns={columns.map((c) => (c.id === 'code' ? { ...c, width: 130 } : c))}
+      />,
+    )
+    await flush()
+    expect(document.querySelector<HTMLElement>('.dt-form-grid')!.style.getPropertyValue('--cols')).toContain('150px')
   })
   it('resize tutamacına çift tık sütunu varsayılan genişliğine döndürür', async () => {
     render(<Harness />)

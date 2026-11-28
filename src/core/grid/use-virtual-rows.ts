@@ -4,6 +4,17 @@
 import { useVirtualizer, type Range } from '@tanstack/react-virtual'
 import { useLayoutEffect, type RefObject } from 'react'
 
+/** Görünür aralık + taşma payı; odaktaki satır (`keep`) aralığın dışındaysa o da çizilir (odak ve klavye kaybolmaz). */
+export function keepRange(range: Range, keep: number): number[] {
+  const start = Math.max(0, range.startIndex - range.overscan)
+  const end = Math.min(range.count - 1, range.endIndex + range.overscan)
+  const out: number[] = []
+  if (keep >= 0 && keep < start && keep < range.count) out.push(keep)
+  for (let i = start; i <= end; i++) out.push(i)
+  if (keep > end && keep < range.count) out.push(keep)
+  return out
+}
+
 export interface VirtualRowsOptions {
   count: number
   scrollRef: RefObject<HTMLElement | null>
@@ -31,16 +42,7 @@ export function useVirtualRows(o: VirtualRowsOptions) {
     scrollPaddingEnd: o.barHeight,
     overscan: 10,
     getItemKey: o.keyOf,
-    rangeExtractor: (range: Range) => {
-      const start = Math.max(0, range.startIndex - range.overscan)
-      const end = Math.min(range.count - 1, range.endIndex + range.overscan)
-      const out: number[] = []
-      const f = o.keepIndex
-      if (f >= 0 && f < start && f < range.count) out.push(f)
-      for (let i = start; i <= end; i++) out.push(i)
-      if (f > end && f < range.count) out.push(f)
-      return out
-    },
+    rangeExtractor: (range: Range) => keepRange(range, o.keepIndex),
   })
   // Yoğunluk değişince ölçüm önbelleği sıfırlanır: estimateSize değişimi tek başına yenilemez.
   useLayoutEffect(() => v.measure(), [v, o.itemHeight, o.resetKey])

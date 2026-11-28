@@ -13,6 +13,7 @@ import {
   type Range,
 } from '@tanstack/react-virtual'
 import { useLayoutEffect, useState, type RefObject } from 'react'
+import { keepRange } from '../grid/use-virtual-rows'
 
 /** Dikey kayan en yakın ata; yoksa pencere. */
 export function scrollParent(el: HTMLElement | null): HTMLElement | Window {
@@ -81,16 +82,7 @@ export function usePageRows(o: PageRowsOptions) {
     scrollPaddingEnd: o.footHeight,
     overscan: 10,
     initialRect: { width: 0, height: 800 },
-    rangeExtractor: (range: Range) => {
-      const start = Math.max(0, range.startIndex - range.overscan)
-      const end = Math.min(range.count - 1, range.endIndex + range.overscan)
-      const out: number[] = []
-      const f = o.keepIndex()
-      if (f >= 0 && f < start && f < range.count) out.push(f)
-      for (let i = start; i <= end; i++) out.push(i)
-      if (f > end && f < range.count) out.push(f)
-      return out
-    },
+    rangeExtractor: (range: Range) => keepRange(range, o.keepIndex()),
   })
   useLayoutEffect(() => v.measure(), [v, o.itemHeight])
   return {

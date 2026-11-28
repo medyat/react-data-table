@@ -23,6 +23,7 @@ import { isPlainRowClick } from '../interaction/is-interactive'
 import { useDataTableContext } from '../provider'
 import { HeaderCell, type HeaderSort } from './header-cell'
 import { HeaderGroups, headStyle } from './header-groups'
+import { readRowAndScale, writeLayoutVars } from './layout-vars'
 import { inlineActionsOf, menuActionsOf, inlineClass } from './inline-actions'
 import { Row, type RowExtras } from './row'
 import { SkeletonRow } from './skeleton-row'
@@ -256,24 +257,10 @@ export function Grid<Row extends object>({
     const el = root.current
     if (!el) return
     const write = () => {
-      const lead = [handleW ? `${handleW}px` : '', selW ? `${selW}px` : '']
-      el.style.setProperty('--cols', [...lead, layout.cols(), menuW].filter(Boolean).join(' '))
-      const min = `${layout.minWidth() + leadW}px`
-      el.style.setProperty('--dt-min-w', menuW ? `calc(${min} + ${menuW})` : min)
+      writeLayoutVars(el, layout, { lead: [handleW, selW], menuW: menuW || null })
       // Detay satırı düzenin ilk sütunuyla hizalanır: tutamak ve seçim payı birlikte.
       el.style.setProperty('--dt-sel-w', `${leadW}px`)
       el.style.setProperty('--dt-menu-w', menuW || '0px')
-      el.style.setProperty(
-        '--dt-pin-start-w',
-        `${leadW + layout.start.reduce((w, c) => w + layout.widthOf(c.id), 0)}px`,
-      )
-      const start = new Set(layout.start.map((c) => c.offsetVar))
-      const end = new Set(layout.end.map((c) => c.offsetVar))
-      for (const [name, value] of Object.entries(layout.offsets())) {
-        if (start.has(name)) el.style.setProperty(name, `${parseFloat(value) + leadW}px`)
-        else if (end.has(name) && menuW) el.style.setProperty(name, `calc(${value} + ${menuW})`)
-        else el.style.setProperty(name, value)
-      }
     }
     write()
     return layout.subscribeSizing(write)
@@ -284,18 +271,15 @@ export function Grid<Row extends object>({
   useLayoutEffect(() => {
     const el = root.current
     if (!el) return
-    const css = getComputedStyle(el)
-    const row = parseFloat(css.getPropertyValue('--dt-row-h'))
-    const fs = parseFloat(css.getPropertyValue('--dt-fs'))
+    const { row, scale: k } = readRowAndScale(el, FALLBACK_ROW_H)
     const head = el.querySelector<HTMLElement>('.dt-head')?.offsetHeight
     const s = scroll.current
     const next = {
-      row: Number.isFinite(row) ? row : FALLBACK_ROW_H,
+      row,
       head: head || FALLBACK_HEAD_H,
       bar: s ? Math.max(0, s.offsetHeight - s.clientHeight) : 0,
     }
     setMetrics((p) => (p.row === next.row && p.head === next.head && p.bar === next.bar ? p : next))
-    const k = Number.isFinite(fs) ? fs / 13 : 1
     if (k !== scale) setScale(k)
   }, [density, phone, setScale, scale])
 

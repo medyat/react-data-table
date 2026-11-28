@@ -15,7 +15,7 @@ import type { ColumnLayoutApi, LayoutColumn } from '../columns/use-column-layout
 import { MOVE_KBD } from '../interaction/kbd'
 import { useDataTableContext } from '../provider'
 import { DtMenu, DtMenuItem, DtMenuLabel, DtMenuSeparator } from '../ui/menu'
-import { pinStyle } from './pin'
+import { pinClasses, pinStyle } from './pin'
 import { columnName, groupPath } from '../columns/column-name'
 
 export interface HeaderSort {
@@ -131,9 +131,7 @@ export function HeaderCell<Row extends object>({
     `is-${alignOf(def)}`,
     numeric && 'is-numeric',
     sort && 'is-sorted',
-    column.pinned === 'start' && 'is-pinned-start',
-    column.pinned === 'end' && 'is-pinned-end',
-    column.pinEdge && 'is-pin-edge',
+    ...pinClasses(column),
     // Grupsuz sabit sütun üstteki grup satırını da kaplar: kayan grup başlığı altından görünmez (grid.css).
     column.pinned && def.group === undefined && 'is-ungrouped',
     resizing >= 0 && 'is-resizing',
