@@ -750,3 +750,16 @@ eklenmez.
 - Kimlik yazılmasın diye seçenek önce sorulur: sanal ızgarada çizilmemiş satırın etiketi hiç sorulmamıştır. Dosya
   yazmadan önce bekler (`RemoteLabels.ensure`); ⌘C senkron olduğu için bekleyemez, seçim değişince seçimdeki hücreler
   sorulur. Liste ızgarası listenin önbelleğini kullanır (`Grid.labels`): süzgeç, dışa aktarma ve ekran tek önbellek.
+
+## R50 · Uygulamanın toplu işlemi: `viewRows`, `selectedRows`, `writeCells`
+
+- Uygulama ızgaradaki satırlara kendi hesabını uygular (Swors: fiyatları topluca değiştir, × ÷ − + ve yuvarlama) ve
+  sonucu kaydetmeden hücrelere yazar; kullanıcı tabloda görür, beğenmezse geri alır. Kapsam görünümdeki satırlar
+  (`viewRows`: Tümü, Değişen ya da Hatalı) ya da seçim aralığının satırlarıdır (`selectedRows`); ikisi de taslak
+  değerleri verir, çünkü hesap kullanıcının az önce yazdığına uygulanır.
+- `writeCells` store'un `write`'ından geçer: kilit (`editable(row)`) yazılmış hâle sorulur, `onChange` çalışır, tek
+  geri al adımıdır (R45 ile aynı kural). Satır doğurmaz ve yalnız görünen sütunlara yazar: hesap var olan hücreyi
+  değiştirir; gizli sütun değişikliğe girmezdi (R45), sessizce gönderilmeyen bir değer yazılmış görünürdü.
+- `importRows` ile yazmak değeri dosya hücresi gibi metinden yeniden çözer ve Tümü'ne geçer; seçimle çalışan bir
+  işlem görünümü değiştirmemeli. Vue'da karşılığı yok.
+

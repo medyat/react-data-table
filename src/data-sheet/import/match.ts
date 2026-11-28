@@ -2,7 +2,6 @@
 // değerine çevrilmesi ve dosyanın tabloya yazılacak hücrelere dönüşmesi. DOM ve React yok.
 import Decimal from 'decimal.js'
 import type { ColumnDef } from '../../types/columns'
-import { isEmptyValue } from '../../core/cells/format'
 import { TYPE_SPECS } from '../../core/cells/specs'
 import { columnName } from '../../core/columns/column-name'
 import { readPath } from '../../core/columns/read-path'
@@ -10,6 +9,7 @@ import { isDecimalType } from '../../core/format/decimal'
 import { parseInput, type ParseEnv } from '../../core/sheet/parse'
 import { same } from '../../core/sheet/store'
 import type { FileCell } from './read'
+import { keyColumns, keyLabel, keyText, type KeyColumn } from '../key'
 
 /** Başlık karşılaştırması: büyük/küçük harf, işaretler (ş→s, İ→i), ardışık boşluk duyarsız. */
 export const normalize = (s: string): string =>
@@ -102,8 +102,9 @@ export interface ImportPlan {
 }
 
 /**
- * Dosyanın veri satırları → hücreler. Eşleme anahtar sütunuyla: listede olan anahtar o satırı günceller (anahtar
- * yazılmaz); olmayan `addNew` açıksa yeni satırdır. Aynı anahtar dosyada iki kez: ikincisi yeni satır
+ * Dosyanın veri satırları → hücreler. Eşleme anahtar sütunuyla ya da sütunlarıyla: listede olan anahtar o satırı
+ * günceller (anahtar yazılmaz); olmayan `addNew` açıksa yeni satırdır. Dosyadaki anahtar sütunun ayrıştırdığı değerle
+ * karşılaştırılır (seçimin etiketi değerine, kod metni koduna). Aynı anahtar dosyada iki kez: ikincisi yeni satır
  * olur ve tabloda anahtar tekrarı hatası alır (Vue 07 §13). Boş anahtarlı satır her zaman yeni satırdır. `value` ajax eşleşmesini de çözer; undefined atlanır.
  */
 export function planImport<Row extends object>(o: {
@@ -112,16 +113,21 @@ export function planImport<Row extends object>(o: {
   mapping: Array<number | null>
   columns: Array<ColumnDef<Row>>
   rows: readonly Row[]
-  keyColumn: string
+  keyColumn: KeyColumn
   addNew: boolean
   value: (def: ColumnDef<Row>, c: FileCell) => unknown
 }): ImportPlan {
-  const keyCol = o.columns.findIndex((c) => c.id === o.keyColumn)
-  const keyFile = o.mapping.indexOf(keyCol)
+  const keys = keyColumns(o.keyColumn)
+  const keyCols = keys.map((id) => o.columns.findIndex((c) => c.id === id))
+  const keyDefs = keyCols.map((i) => o.columns[i])
+  const keyFiles = keyCols.map((i) => (i < 0 ? -1 : o.mapping.indexOf(i)))
   const at = new Map<string, number>()
   o.rows.forEach((r, i) => {
-    const k = readPath(r, o.keyColumn)
-    if (!isEmptyValue(k) && !at.has(String(k).trim())) at.set(String(k).trim(), i)
+    const k = keyText(
+      keys.map((id) => readPath(r, id)),
+      keyDefs,
+    )
+    if (k !== null && !at.has(k)) at.set(k, i)
   })
   const cells: ImportPlan['cells'] = []
   const used = new Set<number>()
@@ -132,8 +138,11 @@ export function planImport<Row extends object>(o: {
   let next = o.rows.length
   for (const line of o.data) {
     if (!line.some(filled)) continue
-    const key = keyFile >= 0 ? cellText(line[keyFile] ?? null).trim() : ''
-    const hit = key ? at.get(key) : undefined
+    const key = keyText(
+      keyFiles.map((j, n) => (j < 0 ? undefined : o.value(keyDefs[n]!, line[j] ?? null))),
+      keyDefs,
+    )
+    const hit = key !== null ? at.get(key) : undefined
     let row: number
     if (hit !== undefined && !used.has(hit)) {
       used.add(hit)
@@ -142,15 +151,15 @@ export function planImport<Row extends object>(o: {
       // Boş anahtar her zaman yeni satırdır: sunucu numara verir (§3). Dosyada tekrar eden anahtar da yeni satır
       // olur ve tabloda tekrar hatası alır; listede olmayan sayılmaz.
       if (hit !== undefined) repeated++
-      else if (key) {
-        missing.push(key)
+      else if (key !== null) {
+        missing.push(keyLabel(keyFiles.map((j) => (j < 0 ? null : cellText(line[j] ?? null)))))
         if (!o.addNew) continue
       } else blankKeys++
       row = next
     }
     const before = cells.length
     o.mapping.forEach((col, j) => {
-      if (col === null || (row === hit && col === keyCol)) return
+      if (col === null || (row === hit && keyCols.includes(col))) return
       const def = o.columns[col]!
       const v = o.value(def, line[j] ?? null)
       // Listedeki satırda aynı değer yazılmaz: sayım gerçek değişikliği söyler (dışa aktarıp geri almak 0 günceller).

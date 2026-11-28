@@ -93,6 +93,44 @@ describe('hücre çevirisi', () => {
   })
 })
 
+describe('bileşik anahtar', () => {
+  // Fiyat satırı gibi: ürün kodu ve birimin ikilisi; birimin boşluğu "ürünün kendi birimi" demektir.
+  const keyed = columns.map((c) => (c.id === 'code' ? { ...c, required: true } : c))
+  const rows: P[] = [
+    { code: 'A-1', title: null, price: '9.00', qty: null, unit: null, active: null },
+    { code: 'A-1', title: null, price: '12.00', qty: null, unit: 'KGM', active: null },
+  ]
+  it('satır sütunların ikilisiyle eşleşir; boş parça da değerdir, seçimin etiketi değerine çevrilip karşılaştırılır', () => {
+    const p = planImport({
+      data: [
+        ['A-1', 'Kg', { num: '15' }],
+        ['A-1', null, { num: '11' }],
+        ['A-1', 'Adet', { num: '7' }],
+        [null, 'Kg', { num: '1' }],
+      ],
+      mapping: [0, 4, 2],
+      columns: keyed,
+      rows,
+      keyColumn: ['code', 'unit'],
+      addNew: true,
+      value: (def, c) => cellValue(def, c, env),
+    })
+    expect(p.updated).toBe(2)
+    expect(p.missing).toEqual(['A-1 · Adet'])
+    // Zorunlu parçası boş anahtar boştur: yeni satır.
+    expect(p.blankKeys).toBe(1)
+    expect(p.cells).toEqual([
+      { row: 1, col: 2, value: '15' },
+      { row: 0, col: 2, value: '11' },
+      { row: 2, col: 0, value: 'A-1' },
+      { row: 2, col: 4, value: 'C62' },
+      { row: 2, col: 2, value: '7' },
+      { row: 3, col: 4, value: 'KGM' },
+      { row: 3, col: 2, value: '1' },
+    ])
+  })
+})
+
 describe('plan', () => {
   const rows: P[] = [
     { code: 'A-1', title: 'Pompa', price: '10.00', qty: 1, unit: 'C62', active: true },

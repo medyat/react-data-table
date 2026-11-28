@@ -43,14 +43,16 @@ function Harness({
   autoFocus,
   cols = columns,
   maxRows,
+  keyColumn = 'code',
 }: {
   rows: Product[]
   onSave: (c: SheetChanges<Product>) => Promise<void>
   autoFocus?: boolean
   cols?: Array<ColumnDef<Product>>
   maxRows?: number
+  keyColumn?: string | string[]
 }) {
-  const s = useDataSheet({ rows, columns: cols, keyColumn: 'code', getRowId: (r) => r.id, onSave, maxRows })
+  const s = useDataSheet({ rows, columns: cols, keyColumn, getRowId: (r) => r.id, onSave, maxRows })
   useEffect(() => expose(s))
   return (
     <DataTableProvider locale="tr-TR">
@@ -203,6 +205,49 @@ describe('anahtar sütunu', () => {
     await write(2, 0, 'A-1')
     expect(cell(2, 0).classList.contains('is-error')).toBe(true)
     expect(cell(2, 0).getAttribute('aria-invalid')).toBe('true')
+  })
+  it('bileşik anahtar: her parçası yüklenen satırda kilitli; ikili tekrar eder, boş parça değerdir', async () => {
+    // Fiyat satırı gibi: kod ve not (birim) ikilisi; notun boşluğu da bir değer.
+    const cols = columns.map((c) => (c.id === 'note' ? { ...c, hidden: false } : c))
+    const onSave = vi.fn<(c: SheetChanges<Product>) => Promise<void>>(async () => {})
+    render(<Harness rows={loaded} onSave={onSave} cols={cols} keyColumn={['code', 'note']} />)
+    await flush()
+    expect(cell(0, 0).getAttribute('aria-readonly')).toBe('true')
+    expect(cell(0, 3).getAttribute('aria-readonly')).toBe('true')
+    // A-1 + boş, A-1 + x'ten başka satırdır.
+    await write(2, 1, 'Conta')
+    await write(2, 0, 'A-1')
+    expect(cell(2, 0).classList.contains('is-error')).toBe(false)
+    // B-1 + boş zaten 2. satırda.
+    await write(3, 1, 'Filtre')
+    await write(3, 0, 'B-1')
+    expect(cell(3, 0).classList.contains('is-error')).toBe(true)
+    expect(cell(3, 3).classList.contains('is-error')).toBe(true)
+    expect(cell(1, 0).classList.contains('is-error')).toBe(true)
+  })
+})
+
+describe('satır ekle', () => {
+  const menuItem = async (row: number, name: string) => {
+    fireEvent.pointerDown(cell(row, 1), { button: 0 })
+    fireEvent.contextMenu(cell(row, 1))
+    await flush()
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: new RegExp(name) }))
+    await flush()
+  }
+  it('menüden alta ve üste boş satır; boş kalan eklenen satır kaydedilmez, yazılan gider', async () => {
+    const { onSave } = await open()
+    await menuItem(0, 'Alta satır ekle')
+    expect(cell(1, 1).textContent).toBe('—')
+    expect(cell(2, 1).textContent).toBe('Vana')
+    await menuItem(0, 'Üste satır ekle')
+    expect(cell(0, 1).textContent).toBe('—')
+    expect(cell(1, 1).textContent).toBe('Pompa')
+    expect(sheet.summary).toEqual({ rows: 0, cells: 0, newRows: 0 })
+    await write(2, 1, 'Conta')
+    expect(sheet.summary.newRows).toBe(1)
+    await save()
+    expect(onSave.mock.calls[0]![0].rows.map((r) => r.values)).toEqual([{ title: 'Conta' }])
   })
 })
 
@@ -539,6 +584,36 @@ describe('içe ve dışa aktarma', () => {
     expect(sheet.summary.newRows).toBe(2)
     await act(async () => sheet.undo())
     expect(sheet.isDirty).toBe(false)
+  })
+  it('R50: viewRows ve selectedRows taslakla okunur; writeCells görünen sütuna yazar, tek geri al adımıdır', async () => {
+    await open()
+    await write(0, 2, '15')
+    expect(sheet.viewRows().map((r) => [r.id, Number(r.price)])).toEqual([
+      ['a', 15],
+      ['b', 20],
+    ])
+    // Enter imleci alt satıra indirir.
+    expect(sheet.selectedRows().map((r) => r.id)).toEqual(['b'])
+    fireEvent.pointerDown(cell(0, 1), { button: 0, shiftKey: true })
+    await flush()
+    expect(sheet.selectedRows().map((r) => r.id)).toEqual(['a', 'b'])
+    let written = false
+    await act(async () => {
+      written = sheet.writeCells([
+        { id: 'a', column: 'price', value: '30' },
+        { id: 'b', column: 'price', value: '40' },
+        // Gizli sütun değişikliğe girmez; listede olmayan satır doğmaz.
+        { id: 'b', column: 'note', value: 'gizli' },
+        { id: 'z', column: 'price', value: '1' },
+      ])
+    })
+    expect(written).toBe(true)
+    expect(sheet.viewRows().map((r) => [r.id, Number(r.price), r.note])).toEqual([
+      ['a', 30, 'x'],
+      ['b', 40, null],
+    ])
+    await act(async () => sheet.undo())
+    expect(sheet.viewRows().map((r) => Number(r.price))).toEqual([15, 20])
   })
   it('importRows: addNew kapalıyken listede olmayan alınmaz; maxRows aşılırsa yazmadan reddeder', async () => {
     await open()

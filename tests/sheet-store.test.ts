@@ -684,7 +684,7 @@ describe('çoğalt (F4)', () => {
     { id: 'code', header: 'Ürün', type: 'string' },
     { id: 'qty', header: 'Miktar', type: 'decimal' },
   ]
-  it('seçili satırlar sona kopyalanır: sütun alanları newRow tabanının üstüne; geri alınca kalkar, yinelenince döner', () => {
+  it('seçili satırlar seçimin altına kopyalanır: sütun alanları newRow tabanının üstüne; geri alınca kalkar, yinelenince aynı yere döner', () => {
     const onRowsChange = vi.fn()
     let n = 0
     const store = createSheetStore<R>({
@@ -702,16 +702,70 @@ describe('çoğalt (F4)', () => {
     store.focus({ row: 0, col: 0 })
     store.focus({ row: 1, col: 1 }, true)
     store.duplicate()
-    // En çok 4 satır: yalnız ilki kopyalanır.
+    // En çok 4 satır: yalnız ilki kopyalanır, seçimin hemen altına.
     expect(onRowsChange.mock.lastCall).toEqual([
-      [expect.anything(), expect.anything(), expect.anything(), { id: 'n1', code: 'A', qty: 1 }],
+      [expect.anything(), expect.anything(), { id: 'n1', code: 'A', qty: 1 }, expect.anything()],
       { kind: 'duplicate', cells: [] },
     ])
-    expect(store.active()).toEqual({ row: 3, col: 1 })
+    expect(store.active()).toEqual({ row: 2, col: 1 })
     store.undo()
     expect(onRowsChange.mock.lastCall?.[0]).toHaveLength(3)
     store.redo()
-    expect(onRowsChange.mock.lastCall?.[0][3]).toEqual({ id: 'n1', code: 'A', qty: 1 })
+    expect(onRowsChange.mock.lastCall?.[0].map((r: R) => r.id)).toEqual(['a', 'b', 'n1', 'c'])
+  })
+})
+
+describe('satır ekle', () => {
+  type R = { id: string; code: string | null }
+  const columns: Array<ColumnDef<R>> = [{ id: 'code', header: 'Ürün', type: 'string' }]
+  it('seçili satır sayısı kadar boş satır üste ya da alta; geri alınca kalkar, yinelenince aynı yere döner', () => {
+    let rows: R[] = [
+      { id: 'a', code: 'A' },
+      { id: 'b', code: 'B' },
+      { id: 'c', code: 'C' },
+    ]
+    let n = 0
+    const store = createSheetStore<R>({
+      rows,
+      columns,
+      onRowsChange: (next) => (rows = next),
+      getRowId: (r) => r.id,
+      newRow: () => ({ id: `n${++n}`, code: null }),
+    })
+    const ids = () => rows.map((r) => r.id)
+    store.focus({ row: 1, col: 0 })
+    store.focus({ row: 2, col: 0 }, true)
+    store.insertRows('above')
+    expect(ids()).toEqual(['a', 'n1', 'n2', 'b', 'c'])
+    // İmleç eklenen ilk satırda: yazmaya hazır.
+    expect(store.active()).toEqual({ row: 1, col: 0 })
+    store.undo()
+    expect(ids()).toEqual(['a', 'b', 'c'])
+    store.redo()
+    expect(ids()).toEqual(['a', 'n1', 'n2', 'b', 'c'])
+    store.focus({ row: 4, col: 0 })
+    store.insertRows('below')
+    expect(ids()).toEqual(['a', 'n1', 'n2', 'b', 'c', 'n3'])
+    expect(store.active()).toEqual({ row: 5, col: 0 })
+  })
+  it('maxRows aşılmaz: sığdığı kadar eklenir', () => {
+    let rows: R[] = [
+      { id: 'a', code: 'A' },
+      { id: 'b', code: 'B' },
+    ]
+    let n = 0
+    const store = createSheetStore<R>({
+      rows,
+      columns,
+      onRowsChange: (next) => (rows = next),
+      getRowId: (r) => r.id,
+      newRow: () => ({ id: `n${++n}`, code: null }),
+      maxRows: 3,
+    })
+    store.focus({ row: 0, col: 0 })
+    store.focus({ row: 1, col: 0 }, true)
+    store.insertRows('below')
+    expect(rows.map((r) => r.id)).toEqual(['a', 'b', 'n1'])
   })
 })
 
@@ -807,14 +861,14 @@ describe('içe aktarma kilidi', () => {
   })
 })
 
-describe('satır penceresinin Tamam\'ı', () => {
+describe("satır penceresinin Tamam'ı", () => {
   type R = { title: string | null; product: string | null }
   // Ürün seçilince Ad üründen gelir; Ad sütunu Ürün'den önce.
   const columns: Array<ColumnDef<R>> = [
     { id: 'title', header: 'Ad', type: 'string' },
     { id: 'product', header: 'Ürün', type: 'string', onChange: () => ({ title: 'ÜRÜNÜN ADI' }) },
   ]
-  it('onChange taslakta bir kez çalışır: kullanıcının sonra yazdığı Ad, Tamam\'da ürünün adıyla ezilmez', () => {
+  it("onChange taslakta bir kez çalışır: kullanıcının sonra yazdığı Ad, Tamam'da ürünün adıyla ezilmez", () => {
     let rows: R[] = [{ title: null, product: null }]
     const store = createSheetStore<R>({ rows, columns, onRowsChange: (next) => (rows = next) })
     const picked = store.preview(rows[0]!, 1, 'P-1')

@@ -23,6 +23,7 @@ import { cellIssue, type Issue } from '../core/sheet/validate'
 import { isCoarsePointer } from '../core/interaction/coarse-pointer'
 import { useParseEnv } from '../core/sheet/use-parse-env'
 import { resolveImport, toFileCell } from './import/apply'
+import { keyColumns, keyLabel, keyText } from './key'
 
 /** Izgaranın varsayılan satır sınırı (`DataSheetOptions.maxRows`). */
 export const MAX_ROWS = 10_000
@@ -134,6 +135,15 @@ export interface DataSheetInstance<Row extends object> {
   ) => Promise<SheetImportResult | null>
   /** Görünen sütunları taslak değerlerle yazar (liste tablosunun yazıcısı). */
   exportFile: (o: SheetExportOptions) => Promise<void>
+  /** Görünümdeki satırlar (Tümü, Değişen ya da Hatalı), ızgaradaki sırayla ve taslak değerleriyle. */
+  viewRows: () => Row[]
+  /** Seçim aralığının kapsadığı satırlar (tek hücre de bir satırdır); imleç yoksa boş. */
+  selectedRows: () => Row[]
+  /**
+   * Uygulamanın toplu işlemi hücrelere yazar (satır kimliği + sütun yolu): yalnız görünümdeki satırlar ve görünen
+   * sütunlar, kilitli hücre atlanır, satır doğmaz. Tek geri al adımı; yazılan olmazsa ya da ızgara kilitliyse false.
+   */
+  writeCells: (cells: ReadonlyArray<{ id: string; column: string; value: unknown }>) => boolean
   /** @internal DataSheet bileşeni için. */
   readonly internal: SheetInternals<Row>
 }
@@ -245,6 +255,16 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
     setState(s)
   }
 
+  const keys = keyColumns(options.keyColumn)
+  const keyDefs = keys.map((id) => columns.find((c) => c.id === id))
+  const keyOf = (row: Row) =>
+    keyText(
+      keys.map((id) => readPath(row, id)),
+      keyDefs,
+    )
+  // Değişiklikteki anahtar: tek sütunda değeri, bileşikte değerleri sırayla.
+  const keyValue = (row: Row) => (keys.length === 1 ? readPath(row, keys[0]!) : keys.map((id) => readPath(row, id)))
+
   const fields = columns.filter(isField)
   const changedOf = (row: Row): string[] | null => {
     const base = s.base.get(idOf(row))
@@ -256,10 +276,13 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   const changes: Array<SheetChangeRow<Row>> = []
   let cells = 0
   let newRows = 0
+  // Araya eklenip yazılmamış satır (alanları `newRow`'un verdiği gibi) kayda girmez.
+  const blank = { ...options.newRow?.(s.rows) } as Row
   for (const row of s.rows) {
     const changed = changedOf(row)
     if (changed && !changed.length) continue
     const isNew = !changed
+    if (isNew && fields.every((d) => same(readPath(row, d.id), readPath(blank, d.id)))) continue
     let values = {} as Partial<Row>
     let filled = 0
     for (const def of fields) {
@@ -273,7 +296,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       newRows++
       cells += filled
     } else cells += changed.length
-    changes.push({ id: idOf(row), isNew, key: readPath(row, options.keyColumn), values, row })
+    changes.push({ id: idOf(row), isNew, key: keyValue(row), values, row })
   }
 
   const getChanges = () => ({ rows: changes })
@@ -366,7 +389,6 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   }
 
   // Aynı anahtar listede bir kez (Vue 07 §9); boş anahtar seriden numara alır, sayılmaz.
-  const key = options.keyColumn
   // Sonradan gelen sütun (özel alanlar geç yüklenir) sırada yoksa sona eklenir.
   const rank = (def: ColumnDef<Row>) => {
     const i = s.order.indexOf(def.id)
@@ -375,18 +397,22 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   const ordered = [...columns].sort((a, b) => rank(a) - rank(b))
   const byKey = new Map<string, string[]>()
   for (const row of s.rows) {
-    const v = readPath(row, key)
-    if (isEmptyValue(v)) continue
-    const list = byKey.get(String(v))
+    const k = keyOf(row)
+    if (k === null) continue
+    const list = byKey.get(k)
     if (list) list.push(idOf(row))
-    else byKey.set(String(v), [idOf(row)])
+    else byKey.set(k, [idOf(row)])
   }
   const dupOf = (row: Row): Issue | undefined => {
-    const v = readPath(row, key)
-    const ids = isEmptyValue(v) ? undefined : byKey.get(String(v))
+    const k = keyOf(row)
+    const ids = k === null ? undefined : byKey.get(k)
     if (!ids || ids.length < 2) return undefined
     const other = ids.find((id) => id !== idOf(row))!
-    return { level: 'error', message: i18n.t('sheet.duplicateKey', { key: String(v), row: s.no.get(other) ?? '' }) }
+    const parts = keys.map((id) => readPath(row, id))
+    return {
+      level: 'error',
+      message: i18n.t('sheet.duplicateKey', { key: keyLabel(parts), row: s.no.get(other) ?? '' }),
+    }
   }
 
   const errorIds = new Set<string>()
@@ -457,7 +483,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       mapping,
       columns: shown,
       rows: s.rows,
-      keyColumn: key,
+      keyColumn: options.keyColumn,
       addNew,
       labels,
       env: parseEnv,
@@ -509,6 +535,12 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
         setState((p) => ({ ...p, view: 'all', viewIds: null, importing: resolve }))
       }),
     importRows,
+    viewRows: () => [...store.rows()],
+    selectedRows: () => {
+      const r = store.range()
+      return r ? store.rows().slice(r.top, r.bottom + 1) : []
+    },
+    writeCells: (cells) => !readOnly && store.writeCells(cells),
     exportFile: ({ format, name, columns = 'visible' }) =>
       exportFile({
         format,

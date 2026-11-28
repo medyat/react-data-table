@@ -15,7 +15,7 @@ export interface CellPos {
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
 export interface SheetChange {
-  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'undo' | 'redo'
+  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'insert' | 'undo' | 'redo'
   /** Değişen hücreler: satır sırası (değişiklikten sonraki dizide) ve sütun id. */
   cells: Array<{ row: number; column: string }>
 }
@@ -100,8 +100,11 @@ interface Patch {
 }
 interface Step {
   patches: Patch[]
-  /** Bu adımda doğan satırlar: geri alınınca kalkar, yinelenince `newRow`'un verdiğiyle geri gelir. */
-  added: Array<{ id: string; base: object }>
+  /**
+   * Bu adımda doğan satırlar: geri alınınca kalkar, yinelenince `newRow`'un verdiğiyle geri gelir. `index` araya
+   * eklenenin yeridir (artan sırayla); yoksa sona.
+   */
+  added: Array<{ id: string; base: object; index?: number }>
   /** Bu adımda silinen satırlar (silinmeden önceki sırayla): geri alınınca yerlerine döner. */
   removed: Array<{ id: string; row: object; index: number }>
 }
@@ -316,17 +319,29 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
 
   const colIndex = (id: string) => o.columns.findIndex((c) => c.id === id)
 
+  /** Doğan satırları `at`'a koyar; tek geri al adımı, imleç ilkinde. */
+  const place = (added: Row[], at: number, kind: 'duplicate' | 'insert') => {
+    record({ patches: [], added: added.map((row, i) => ({ id: idOf(row), base: row, index: at + i })), removed: [] })
+    rows = [...rows.slice(0, at), ...added, ...rows.slice(at)]
+    anchor = null
+    active = { row: at, col: active?.col ?? 0 }
+    o.onRowsChange([...rows], { kind, cells: [] })
+    emit()
+  }
+
   /** Geri al / yinele: hücre o adımdan sonra başka biri (uygulama) tarafından değiştirildiyse atlanır (§8). */
   const replay = (step: Step, dir: 'undo' | 'redo') => {
     let next = [...rows]
     const at = new Map(next.map((r, i) => [idOf(r), i]))
-    if (dir === 'redo')
-      for (const { id, base } of step.added) {
+    if (dir === 'redo' && step.added.length) {
+      for (const { id, base, index } of step.added) {
         if (at.has(id)) continue
         const row = { ...base } as Row
         if (!o.getRowId) tempIds.set(row, id)
-        at.set(id, next.push(row) - 1)
+        next.splice(Math.min(index ?? next.length, next.length), 0, row)
       }
+      next.forEach((r, i) => at.set(idOf(r), i))
+    }
     const changed: SheetChange['cells'] = []
     let first: CellPos | null = null
     for (const p of dir === 'undo' ? [...step.patches].reverse() : step.patches) {
@@ -618,6 +633,20 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
           cells.push({ row, col, value: readPath(rows[source]!, o.columns[col]!.id) })
       write(cells, 'fill')
     },
+    /**
+     * Uygulamanın toplu işlemi (fiyatları topluca değiştir): satır kimliği ve sütun yoluyla, yalnız görünümdeki
+     * satırlara ve görünen sütunlara. Satır doğurmaz, kilitli hücre atlanır. Tek geri al adımı.
+     */
+    writeCells(cells: ReadonlyArray<{ id: string; column: string; value: unknown }>): boolean {
+      if (o.readOnly || editing) return false
+      const at = new Map(rows.map((row, i) => [idOf(row), i]))
+      const list = cells.flatMap((c) => {
+        const row = at.get(c.id)
+        const col = o.columns.findIndex((d) => d.id === c.column)
+        return row === undefined || col < 0 ? [] : [{ row, col, value: c.value }]
+      })
+      return list.length > 0 && write(list, 'paste')
+    },
     /** DataSheet içe aktarması: hücreler satır sırasıyla, listenin sonundakiler satır doğurur. Tek geri al adımı. */
     importCells(cells: Array<{ row: number; col: number; value: unknown }>): boolean {
       if (o.readOnly || editing) return false
@@ -669,9 +698,9 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       emit()
     },
     /**
-     * Seçimdeki satırları sona kopyalar (pano 1e · "N satırı çoğalt"; sıralanmayan ızgarada araya ekleme yok). Kopya
-     * `newRow`'un tabanına yalnız sütunların alanlarını alır: satır kimliği ve sütunu olmayan alanlar (kaynak bağı)
-     * taşınmaz. `maxRows`'u aşanlar alınmaz. Geri alınınca kopyalar kalkar.
+     * Seçimdeki satırları seçimin hemen altına kopyalar (pano 1e · "N satırı çoğalt"). Kopya `newRow`'un tabanına
+     * yalnız sütunların alanlarını alır: satır kimliği ve sütunu olmayan alanlar (kaynak bağı) taşınmaz. `maxRows`'u
+     * aşanlar alınmaz. Geri alınınca kopyalar kalkar.
      */
     duplicate() {
       const r = range()
@@ -687,12 +716,18 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
         copies.push(copy)
       }
       if (!copies.length) return
-      record({ patches: [], added: copies.map((row) => ({ id: idOf(row), base: row })), removed: [] })
-      rows = [...rows, ...copies]
-      anchor = null
-      active = { row: rows.length - copies.length, col: active?.col ?? 0 }
-      o.onRowsChange([...rows], { kind: 'duplicate', cells: [] })
-      emit()
+      place(copies, Math.min(r.bottom, rows.length - 1) + 1, 'duplicate')
+    },
+    /** Seçimdeki satır sayısı kadar boş satırı seçimin üstüne ya da altına ekler; `maxRows`'a sığdığı kadar. */
+    insertRows(where: 'above' | 'below') {
+      const r = range()
+      if (!r || editing || o.readOnly) return
+      const last = Math.min(r.bottom, rows.length - 1)
+      const count = Math.min(Math.max(last - r.top + 1, 1), (o.maxRows ?? Infinity) - rows.length)
+      if (count <= 0) return
+      const blanks: Row[] = []
+      for (let i = 0; i < count; i++) blanks.push({ ...o.newRow?.([...rows, ...blanks]) } as Row)
+      place(blanks, where === 'above' ? Math.min(r.top, rows.length) : last + 1, 'insert')
     },
     /** Space: boolean hücresini çevirir; listeli hücrede (select, ajax) listeyi açar, F2 gibi. */
     toggle() {

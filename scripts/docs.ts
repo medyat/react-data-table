@@ -288,6 +288,10 @@ const REACT_ONLY_MESSAGES: Record<string, [string, string]> = {
   'sheet.menu.editRow': ['Edit row', 'Satırı düzenle'],
   'sheet.menu.duplicateRows.one': ['Duplicate row', 'Satırı çoğalt'],
   'sheet.menu.duplicateRows.other': ['Duplicate {count} rows', '{count} satırı çoğalt'],
+  'sheet.menu.insertAbove.one': ['Insert row above', 'Üste satır ekle'],
+  'sheet.menu.insertAbove.other': ['Insert {count} rows above', 'Üste {count} satır ekle'],
+  'sheet.menu.insertBelow.one': ['Insert row below', 'Alta satır ekle'],
+  'sheet.menu.insertBelow.other': ['Insert {count} rows below', 'Alta {count} satır ekle'],
   'sheet.menu.removeRows.one': ['Delete row', 'Satırı sil'],
   'sheet.menu.removeRows.other': ['Delete {count} rows', '{count} satırı sil'],
   // R6: sistem görünümü olmayan ekranda varsayılandan dönmenin tek yolu.

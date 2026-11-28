@@ -19,7 +19,7 @@ const sheet = useDataSheet({
   rows,                       // Row[] — uygulamanın yüklediği kayıtlar (taban)
   loading,                    // boolean | { done, total } — yüklenirken düzenleme kapalı (ilerlemeyi uygulama çizer)
   columns,                    // ColumnDef<Row>[] — DataTable / FormGrid ile aynı tür ve alanlar
-  keyColumn: 'code',          // eşleme anahtarı (§3)
+  keyColumn: 'code',          // eşleme anahtarı (§3); bileşik: ['product.code', 'price_unit']
   getRowId: (row) => row.id,  // yüklenen satırın kimliği; yeni satıra paket kimlik verir
   newRow: (rows) => ({ … }),  // FormGrid'deki gibi
   maxRows: 10_000,
@@ -50,6 +50,8 @@ sheet.openColumns()                     // liste tablosunun Sütunlar penceresi:
 sheet.focusNewRow()                     // Tümü'ne geçer, imleç alttaki boş satırın anahtardan sonraki ilk hücresinde
 sheet.importFile()                      // paketin penceresi; Promise<{ updated, added } | null>
 sheet.importRows(records, { addNew }) // uygulamanın getirdiği kayıtlar, penceresiz; aynı eşleme (§6)
+sheet.viewRows() / sheet.selectedRows() // görünümdeki / seçim aralığındaki satırlar, taslak değerleriyle (R50)
+sheet.writeCells([{ id, column, value }]) // uygulamanın toplu işlemi: tek geri al adımı, kilitli hücre atlanır (R50)
 sheet.exportFile({ format, name, columns }) // 'xlsx' | 'csv'; bütün satırlar; columns: 'visible' (varsayılan) | 'all'
 ```
 
@@ -95,6 +97,14 @@ Vue 07 §2'deki düzen, şu farklarla:
   Değer olmaz.
 - Aynı anahtar listede iki kez olamaz: iki satırın anahtar hücresi de hata alır ve hiçbiri gönderilmez (Vue 07 §9).
   Boş anahtarlar bu kontrole girmez.
+- **Bileşik anahtar** (`keyColumn: ['product.code', 'price_unit']`): kayıt birlikte tekil olan sütunlarla bulunur (fiyat
+  satırı ürün ve birimin ikilisidir; ürünün kendi birimi boş birimdir). Her parça yüklenen satırda kilitlidir, tekrar
+  ikilide aranır ve hata bütün parçalara düşer. `required` olmayan parçanın boşluğu bir değerdir ("ürün + boş birim"
+  geçerli anahtardır); zorunlu parçası boşsa ya da hepsi boşsa anahtar boştur. Değişiklikteki `key` değerlerin dizisidir.
+  İçe aktarmada zorunlu parçaların hepsi dosyada eşlenmelidir; eşlenmeyen isteğe bağlı parça boş sayılır. Gizli kimlik
+  sütunu yerine bunu kullanın: kullanıcının okumadığı kimlik dosyada anlam taşımaz.
+- İçe aktarmada dosyadaki anahtar, sütunun ayrıştırdığı değerle karşılaştırılır: seçimin etiketi değerine ("Kg" → `KGM`),
+  `ajax` metni eşleşen kimliğe çevrilir.
 - Anahtar sunucuda aranmaz (D47): yeni satırın anahtarı var olan bir kayda denk gelirse ne olacağına sunucu karar
   verir (Swors'ta kayıt seçenekleri, §9).
 

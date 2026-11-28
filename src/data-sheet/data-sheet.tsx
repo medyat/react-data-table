@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../core/ui/confirm-dialog'
 import { SheetGrid } from '../form-grid/form-grid'
 import { ImportDialog } from './import/import-dialog'
 import { mergeView, type DataSheetInstance } from './use-data-sheet'
+import { keyColumns } from './key'
 
 // Liste tablosundaki gibi tembel: @dnd-kit ızgarayla yüklenmez. lazy() tip parametresini düşürür.
 const ColumnsDialog = lazy(
@@ -64,14 +65,14 @@ export function DataSheet<Row extends object>({
     opener,
   } = sheet.internal
   const { blocked, run } = sheet.internal
-  const key = options.keyColumn
+  const keys = keyColumns(options.keyColumn)
   const readOnly = sheet.readOnly
 
   // Anahtar yüklenen satırda kilitli, yeni satırda sütunun kendi kuralıyla yazılır (data-sheet.md §3).
   const columns: Array<ColumnDef<Row>> = ordered
     .filter((c) => !s.hidden.has(c.id))
     .map((c) =>
-      c.id === key
+      keys.includes(c.id)
         ? {
             ...c,
             editable: (row: Row, ctx: { isNew: boolean }) =>
@@ -96,7 +97,7 @@ export function DataSheet<Row extends object>({
       const client = clientOf(row)
       const dup = dupOf(row)
       if (!client && !dup) return null
-      return (def) => (def.id === key ? dup : undefined) ?? client?.get(def.id)
+      return (def) => (keys.includes(def.id) ? dup : undefined) ?? client?.get(def.id)
     },
   })
 
@@ -105,7 +106,7 @@ export function DataSheet<Row extends object>({
     const row = viewRows[index]
     if (!row || !fieldIds.has(column)) return undefined
     const base = s.base.get(idOf(row))
-    if (!base) return column === key ? 'is-new' : undefined
+    if (!base) return keys.includes(column) ? 'is-new' : undefined
     return base !== row && !same(readPath(row, column), readPath(base, column)) ? 'is-changed' : undefined
   }
   const rowMark = (index: number) => {
@@ -162,7 +163,7 @@ export function DataSheet<Row extends object>({
       row: viewRows.length,
       col: Math.max(
         0,
-        columns.findIndex((c) => c.id !== key),
+        columns.findIndex((c) => !keys.includes(c.id)),
       ),
     })
     setState((p) => ({ ...p, focusNew: false }))
@@ -237,7 +238,7 @@ export function DataSheet<Row extends object>({
               pinned: pinStart.includes(def.id) ? 'start' : pinEnd.includes(def.id) ? 'end' : null,
               canHide: def.required !== true && !def.alwaysVisible,
               // Anahtar satırları tanıtır: başta kilitli durur, gizlenmez.
-              fixed: def.id === key,
+              fixed: keys.includes(def.id),
             }))}
             onSave={({ order, visible, start, end }) =>
               setState((p) => ({
@@ -255,7 +256,7 @@ export function DataSheet<Row extends object>({
         <ImportDialog
           columns={columns}
           rows={s.rows}
-          keyColumn={key}
+          keyColumn={options.keyColumn}
           maxRows={maxRows}
           store={store}
           labels={sheet.internal.labels}

@@ -46,7 +46,7 @@ oradaki kodlardır (1a, F3a, G1a…).
 
 - **Kontrollü ve RHF'den bağımsız.** Paket veri çekmez (D18) ve form kütüphanesi seçmez. Swors'ta
   `src/components/form/` altında `useController` ile bağlayan bir alan bileşeni durur; değer RHF'de kalır.
-- **`change`** neyin değiştiğini söyler (`{ kind: 'edit' | 'paste' | 'fill' | 'remove' | 'duplicate' | 'undo' | 'redo', cells }`):
+- **`change`** neyin değiştiğini söyler (`{ kind: 'edit' | 'paste' | 'fill' | 'remove' | 'duplicate' | 'insert' | 'undo' | 'redo', cells }`):
   uygulama örneğin yalnız Ürün değişince fiyat ister.
 - **Satır kimliği:** `getRowId(row)` verilmezse paket satıra geçici kimlik verir (seçim ve geri al için); kimlik
   `rows`'a yazılmaz. Uygulama bir satırı yeni nesneyle değiştirince (sunucudan gelen fiyat, form kütüphanesinin
@@ -168,7 +168,9 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
   söyler. `minRows` yok: en az bir satır kuralı sunucunun hatasıdır, alanın altında yazar.
 - **Silme:** ⋯ ve sağ tık menüsünde; seçili satırlar birlikte ("3 satırı sil"); seçim dışındaki satırın ⋯'u yalnız
   o satırı siler. Paketin öğesidir, `rowActions`'ın altında; geri al satırları yerine koyar.
-- **Sıra:** FormGrid'de henüz sürükleme ve "araya ekle" yok, yeni satır sona (belge satırlarında `sq` yok).
+- **Sıra:** FormGrid'de sürükleme yok. Satır menüsü seçimin üstüne / altına boş satır ekler, çoğaltma seçimin altına
+  koyar; ızgaranın son boş satırı sona. Sırayı kaydetmek uygulamanın işi: `sq` tutmayan kaynakta yeniden yüklenince
+  sunucunun sırası gelir.
 - **Boyut:** 1000 satır × 30 sütunda donmaz. Satırlar sanal (sabit satır yüksekliği), sütunlar değil; aktif hücre
   ve seçim satır dışı depoda, hücre yalnız kendi durumunu dinler; geri al değişiklik farkı tutar; kopyala, seçim
   özeti ve "hataya git" DOM'dan değil veriden. 1000×30 fixture ile ölçülür.
@@ -249,9 +251,11 @@ Vue 08'in sheet klavyesi geçerli; farklar:
 - Sağ tık menüsü (pano ContextMenu): üstte satır grubu, çizginin altında hücre grubu (seçim tamamen kilitliyse Kes,
   Temizle, Doldur pasif) ve "Seç ›" (satır ⇧Space, sütun ⌃Space, tümü ⌘A). Grupların sayı başlığı yok, yalnız çizgi:
   menü çoğu zaman satıra bir şey yapmak için açılır, "1 hücre / 1 satır" bilgi vermiyordu. ⋯ yalnız satır grubu. Menüden Yapıştır izin alamazsa alt çubukta "⌘V ile yapıştırın" yazar.
-- Satır grubunda paketin eylemleri: Satırı düzenle (⌘↵), "N satırı çoğalt", uygulamanın `rowActions`'ı, en altta
-  sil. Çoğaltma kopyaları sona ekler (sıralanmayan ızgarada araya ekleme yok); kopya `newRow`'un tabanına yalnız
-  sütunların alanlarını alır, satır kimliği ve sütunu olmayan alanlar (kaynak bağı) taşınmaz.
+- Satır grubunda paketin eylemleri: Satırı düzenle (⌘↵), "N satırı çoğalt", "Üste / Alta satır ekle", uygulamanın
+  `rowActions`'ı, en altta sil. Çoğaltma kopyaları seçimin altına koyar; kopya `newRow`'un tabanına yalnız sütunların
+  alanlarını alır, satır kimliği ve sütunu olmayan alanlar (kaynak bağı) taşınmaz. Satır ekle seçimdeki satır sayısı
+  kadar `newRow` satırı açar; DataSheet'te yazılmadan kalan eklenmiş satır kayda girmez. İkisi de `maxRows`'a sığdığı
+  kadar ve tek geri al adımı; yinelenince satırlar aynı yere döner.
 - F8 / ⇧F8 sonraki / önceki hata. ⌘⌫ seçili satırları siler (Vue'daki ⌘− sembol tuşu olduğu için alınmadı).
 - ⌘Z yalnız kullanıcının yazdığını geri alır: hücre o adımdan sonra uygulama tarafından değiştirildiyse (ör. sunucudan
   gelen fiyat) o hücre atlanır, öbürleri geri alınır.

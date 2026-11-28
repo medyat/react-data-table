@@ -7,7 +7,7 @@ export interface SheetChangeRow<Row> {
   id: string
   /** Listeye bu oturumda eklendi; sunucuda olup olmadığını paket bilmez (D47). */
   isNew: boolean
-  /** Anahtar sütununun değeri; yeni satırda boş olabilir (§3). */
+  /** Anahtar sütununun değeri, bileşik anahtarda değerleri sütun sırasıyla; yeni satırda boş olabilir (§3). */
   key: unknown
   /**
    * Görünen sütunların değerleri (sütun id'sinin yoluyla, `variables.renk`); yeni satırda yalnız dolu olanlar.
@@ -51,8 +51,12 @@ export interface DataSheetOptions<Row extends object> {
   /** Yüklenirken düzenleme kapalı; `{ done, total }` ilerleme şeridi çizer. */
   loading?: boolean | { done: number; total: number }
   columns: Array<ColumnDef<Row>>
-  /** Eşleme anahtarının sütunu: yüklenen satırda kilitli, yeni satırda yazılır; `required` değilse boş kalabilir. */
-  keyColumn: string
+  /**
+   * Eşleme anahtarının sütunu ya da birlikte tekil olan sütunları (fiyat satırı: `['product.code', 'price_unit']`).
+   * Yüklenen satırda kilitli, yeni satırda yazılır. `required` olmayan parçanın boşluğu bir değerdir; zorunlu parçası
+   * boşsa ya da hepsi boşsa anahtar boştur (yeni satır).
+   */
+  keyColumn: string | readonly string[]
   /** Yüklenen satırın kimliği. */
   getRowId: (row: Row) => string
   newRow?: (rows: readonly Row[]) => Partial<Row>

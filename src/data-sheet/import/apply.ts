@@ -6,6 +6,7 @@ import { matchAjaxTexts, type MatchedTexts } from '../../core/cells/match-texts'
 import type { ParseEnv } from '../../core/sheet/parse'
 import { cellText, cellValue, planImport, type ImportPlan } from './match'
 import type { FileCell } from './read'
+import type { KeyColumn } from '../key'
 
 interface ImportInput<Row extends object> {
   data: FileCell[][]
@@ -13,7 +14,7 @@ interface ImportInput<Row extends object> {
   mapping: Array<number | null>
   columns: Array<ColumnDef<Row>>
   rows: readonly Row[]
-  keyColumn: string
+  keyColumn: KeyColumn
   addNew: boolean
   env: ParseEnv
 }

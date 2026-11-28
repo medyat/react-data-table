@@ -15,13 +15,14 @@ import { useParseEnv } from '../../core/sheet/use-parse-env'
 import type { SheetStore } from '../../core/sheet/store'
 import { matchImport, planWith } from './apply'
 import { cellText, cellValue, detectHeaderRow, matchColumns } from './match'
+import { keyColumns, type KeyColumn } from '../key'
 import { ImportError, readFile, type FileSheet } from './read'
 
 export interface ImportDialogProps<Row extends object> {
   /** Izgaranın sütunları (görünenler; anahtar sütunu yeni satırda yazılır). */
   columns: Array<ColumnDef<Row>>
   rows: readonly Row[]
-  keyColumn: string
+  keyColumn: KeyColumn
   maxRows: number
   store: SheetStore<Row>
   labels: RemoteLabels
@@ -53,8 +54,9 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
 
   // Pencere sütununa (object/array) dosyadan metin yazılmaz; accessor'lı ve kilitli sütun alan değildir.
   const fields = p.columns.filter((c) => !c.accessor && c.editable !== false && !c.editor?.window)
-  const keyDef = p.columns.find((c) => c.id === p.keyColumn)!
-  const key = columnName(keyDef)
+  const keyIds = keyColumns(p.keyColumn)
+  const keyDefs = keyIds.map((id) => p.columns.find((c) => c.id === id)!)
+  const key = keyDefs.map((d) => columnName(d)).join(' + ')
 
   const data = file ? file.sheets[file.sheet]!.rows : []
   const headers = file ? (data[file.header] ?? []).map((c) => cellText(c).trim()) : []
@@ -84,7 +86,10 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
 
   const colOf = (id: string | null) => (id ? p.columns.findIndex((c) => c.id === id) : -1)
   const mapping = (file?.mapping ?? []).map((id) => (colOf(id) >= 0 ? colOf(id) : null))
-  const keyFile = file ? file.mapping.indexOf(p.keyColumn) : -1
+  const keyFiles = file ? keyIds.map((id) => file.mapping.indexOf(id)) : []
+  // Anahtar eşlenmiştir: en az bir parçası ve zorunlu parçalarının hepsi dosyada (boş birim "kendi birimi" demektir).
+  const keyMapped = keyFiles.some((j) => j >= 0) && keyDefs.every((d, n) => keyFiles[n]! >= 0 || d.required !== true)
+  const keyHeaders = keyFiles.flatMap((j) => (j >= 0 ? [headers[j]] : [])).join(' + ')
   // `ajax` sütunundaki metinler (kod, ad) önizlemeden önce uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı
   // yol): çevrilmeden sayılsa kayıttaki kimlikle karşılaştırılan kod hep "güncellenir" sayılırdı. Uygula aynı planı
   // yazar, ikinci kez sorulmaz. Eşleme yalnız dosya, sayfa ya da `ajax` sütununun eşlemesi değişince yenilenir.
@@ -111,7 +116,7 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
     : null
   const total = p.rows.length + (preview?.added ?? 0)
   const tooMany = total > p.maxRows
-  const canApply = keyFile >= 0 && (failed || (!!preview && !tooMany && preview.cells.length > 0))
+  const canApply = keyMapped && (failed || (!!preview && !tooMany && preview.cells.length > 0))
 
   const apply = () => {
     if (!canApply) return
@@ -193,8 +198,8 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
               <div className="dt-import-row">
                 <p className="dt-import-key">
                   {t('import.matchBy')} <strong>{key}</strong>
-                  {keyFile >= 0 ? (
-                    <> ← “{headers[keyFile]}”</>
+                  {keyMapped ? (
+                    <> ← “{keyHeaders}”</>
                   ) : (
                     <span className="dt-field-error">{t('import.keyRequired', { key })}</span>
                   )}
@@ -257,7 +262,7 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
                             {fields.map((f) => (
                               <option key={f.id} value={f.id} disabled={f.id !== id && file.mapping.includes(f.id)}>
                                 {columnName(f)}
-                                {f.id === p.keyColumn ? ` · ${t('import.matchKey')}` : ''}
+                                {keyIds.includes(f.id) ? ` · ${t('import.matchKey')}` : ''}
                               </option>
                             ))}
                             <option value={SKIP}>{t('import.skip')}</option>
@@ -273,7 +278,7 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
                 })}
               </div>
 
-              {preview && keyFile >= 0 && (
+              {preview && keyMapped && (
                 <div className="dt-import-summary" role="status">
                   <p>
                     {t('import.summary', {

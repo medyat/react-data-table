@@ -7,6 +7,8 @@ import {
   PasswordIcon,
   PencilSimpleIcon,
   PlusIcon,
+  RowsPlusBottomIcon,
+  RowsPlusTopIcon,
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react'
@@ -520,6 +522,16 @@ export function SheetGrid<Row extends object>({
               focusActive()
             },
           },
+          ...(['above', 'below'] as const).map((where) => ({
+            id: `insert-${where}`,
+            label: ctx.i18n.t(where === 'above' ? 'sheet.menu.insertAbove' : 'sheet.menu.insertBelow', { count }),
+            icon: where === 'above' ? RowsPlusTopIcon : RowsPlusBottomIcon,
+            disabled: () => maxRows !== undefined && store.rows().length >= maxRows,
+            run: () => {
+              store.insertRows(where)
+              focusActive()
+            },
+          })),
           ...rowActions,
           { ...removeAction, label: removeLabel?.(count) ?? ctx.i18n.t('sheet.menu.removeRows', { count }) },
         ]
