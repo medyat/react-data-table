@@ -261,6 +261,26 @@ describe('sunucu modu: yükleme geçişleri', () => {
     expect(refetch).toHaveBeenCalledTimes(1)
     input.remove()
   })
+
+  it('kısayol odağın olduğu katmandaki listeye gider: Sheet açıkken arkadaki liste yenilenmez, sayfa değiştirmez', async () => {
+    const back = vi.fn()
+    const front = vi.fn()
+    render(
+      <>
+        <Harness result={{ ...page1, refetch: back }} options={{ id: 'back' }} />
+        <div role="dialog">
+          <button>Kapat</button>
+          <Harness result={{ ...page1, refetch: front }} options={{ id: 'front' }} />
+        </div>
+      </>,
+    )
+    await flush()
+    const close = screen.getByRole('button', { name: 'Kapat' })
+    close.focus()
+    fireEvent.keyDown(close, { key: 'r' })
+    expect(front).toHaveBeenCalledTimes(1)
+    expect(back).not.toHaveBeenCalled()
+  })
 })
 
 describe('istek (R4)', () => {

@@ -210,6 +210,8 @@ satırlar; filtreler, görünümler, ⋯ ve toplu aksiyonlar alt sayfada. Filter
 
 - Kısayollar: `/` arama, `F` filtre, `V` görünümler, `R` yenile, `⌘S` görünümü kaydet, `Alt ←/→` sayfa, `Esc` seçimi
   temizler. Odak bir metin alanındayken tek harfli kısayollar çalışmaz; `shortcuts={false}` onları kapatır.
+  Kısayol odağın olduğu katmandaki listeye gider: odak başka bir listede ya da bu listeyi içermeyen bir pencerede
+  (Sheet) ise liste tepki vermez.
 - Duyurular `aria-live` bölgelerinden; `forced-colors` ve `prefers-reduced-motion` desteklenir.
 - Playwright'ta axe-core taraması (`e2e/a11y.spec.ts`): WCAG 2.1 A/AA'da kritik ya da ciddi ihlal kabul edilmez.
 

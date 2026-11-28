@@ -470,6 +470,12 @@ export function DataTable<Row extends object>({
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     if (e.defaultPrevented) return
     const target = e.target instanceof Element ? e.target : null
+    // Kapsam odağın katmanı: başka listedeki ya da bu listeyi içermeyen bir penceredeki (Sheet) tuş bu listenin değil.
+    // Yoksa arkadaki liste Sheet'teki listeden önce tuşu alır (önce kurulan dinleyici).
+    const own = !!target && !!root.current?.contains(target)
+    if (!own && target?.closest('.dt-list')) return
+    const layer = target?.closest('[role="dialog"], [role="alertdialog"]')
+    if (!own && layer && !layer.contains(root.current)) return
     // Seçim checkbox'ları Tab durağı (D40): odakları kısayolları ve Esc'i kapatmaz.
     const typing =
       !!target && isTextInput(target) && !(target instanceof HTMLInputElement && target.type === 'checkbox')
