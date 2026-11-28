@@ -463,6 +463,43 @@ describe('içe ve dışa aktarma', () => {
     // Uygula aynı eşleşmeyi kullanır: sunucuya ikinci kez sorulmaz.
     expect(match).toHaveBeenCalledTimes(1)
   })
+  // Konum gibi değeri metnin kendisi olan kaynak: yeni kayıt aynı değerle döner, satır nesnesi değişmez. İstemci
+  // kuralları satıra göre önbellekte olduğu için "seçenek değil" önbellekten okunmaya devam ediyordu.
+  it('değeri metni olan kaynakta yeni kayıt açılınca aynı metinli hücrelerin hatası kalkar', async () => {
+    const create = vi.fn(async (text: string) => ({ value: text, label: text }))
+    const cols: Array<ColumnDef<Product>> = [
+      ...columns.slice(0, 3),
+      {
+        id: 'note',
+        header: 'Konum',
+        type: 'ajax',
+        remote: {
+          search: async () => ({ items: [], hasMore: false }),
+          resolve: async () => [],
+          match: async (texts) => texts.map(() => null),
+          create,
+        },
+      },
+    ]
+    render(<Harness rows={loaded} onSave={async () => {}} cols={cols} />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 3), { button: 0 })
+    fireEvent.paste(cell(0, 3), {
+      clipboardData: { getData: (t: string) => (t === 'text/plain' ? 'MERKEZ / Z-9\nMERKEZ / Z-9' : '') },
+    })
+    await waitFor(() => expect(cell(1, 3).getAttribute('aria-invalid')).toBe('true'))
+    fireEvent.keyDown(cell(0, 3), { key: 'F2' })
+    await flush()
+    const item = await waitFor(() => {
+      const found = [...document.querySelectorAll('[role=option]')].find((o) => o.textContent?.includes('MERKEZ / Z-9'))
+      expect(found).toBeTruthy()
+      return found!
+    })
+    fireEvent.click(item)
+    await waitFor(() => expect(create).toHaveBeenCalledWith('MERKEZ / Z-9'))
+    await waitFor(() => expect(cell(1, 3).getAttribute('aria-invalid')).toBeNull())
+    expect(cell(0, 3).getAttribute('aria-invalid')).toBeNull()
+  })
   it('vazgeçilince null döner; .xls reddedilir', async () => {
     await open()
     let done: Promise<unknown> = Promise.resolve()

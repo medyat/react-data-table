@@ -348,8 +348,10 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   const { i18n, locale } = useDataTableContext()
   const parseEnv = useParseEnv()
   const isNew = (row: Row) => !s.base.has(idOf(row))
-  const [cache, setCache] = useState(() => ({ locale, map: new WeakMap<Row, Map<string, Issue> | null>() }))
-  if (cache.locale !== locale) setCache({ locale, map: new WeakMap() })
+  // "Seçenek değil" kümesi değişince de yenilenir: değeri metni olan kaynakta (konum) yeni kayıt satırı değiştirmez.
+  const unmatched = useSyncExternalStore(labels.subscribe, labels.getUnmatchedVersion)
+  const [cache, setCache] = useState(() => ({ locale, unmatched, map: new WeakMap<Row, Map<string, Issue> | null>() }))
+  if (cache.locale !== locale || cache.unmatched !== unmatched) setCache({ locale, unmatched, map: new WeakMap() })
   const clientOf = (row: Row) => {
     let found = cache.map.get(row)
     if (found !== undefined) return found

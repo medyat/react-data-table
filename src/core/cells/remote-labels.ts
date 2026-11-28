@@ -17,12 +17,15 @@ export class RemoteLabels {
   private readonly listeners = new Set<() => void>()
   /** Her çözümde artar. */
   version = 0
+  /** "Seçenek değil" kümesi değişince artar: satır nesnesine göre önbelleğe alınan doğrulama bununla yenilenir. */
+  unmatchedVersion = 0
 
   readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
   readonly getVersion = (): number => this.version
+  readonly getUnmatchedVersion = (): number => this.unmatchedVersion
 
   option(columnId: string, remote: RemoteOptions | undefined, id: string | number): OptionDef | undefined {
     const hit = this.cache.get(columnId)?.get(id)
@@ -78,7 +81,12 @@ export class RemoteLabels {
     if (!options.length) return
     let m = this.cache.get(columnId)
     if (!m) this.cache.set(columnId, (m = new Map()))
-    for (const o of options) m.set(o.value, o)
+    for (const o of options) {
+      m.set(o.value, o)
+      // Değeri metnin kendisi olan kaynakta (konum) yeni kayıt eşleşmeyen metinle aynı değerle gelir: artık seçenektir.
+      this.missing.get(columnId)?.delete(o.value)
+      if (this.unmatched.get(columnId)?.delete(o.value)) this.unmatchedVersion++
+    }
     this.version++
     for (const l of this.listeners) l()
   }
@@ -94,7 +102,10 @@ export class RemoteLabels {
     if (!unmatched) this.unmatched.set(columnId, (unmatched = new Set()))
     for (const id of ids) {
       miss.add(id)
-      unmatched.add(id)
+      if (!unmatched.has(id)) {
+        unmatched.add(id)
+        this.unmatchedVersion++
+      }
     }
   }
 
