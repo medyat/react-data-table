@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { cellValue, detectHeaderRow, matchColumns, normalize, planImport } from '../src/data-sheet/import/match'
 import { parseCsv, readFile, type FileCell } from '../src/data-sheet/import/read'
+import { toFileCell } from '../src/data-sheet/import/apply'
 import type { ColumnDef } from '../src/types'
 
 interface P {
@@ -141,5 +142,22 @@ describe('plan', () => {
       { row: 3, col: 0, value: 'B-1' },
       { row: 3, col: 1, value: 'Vana tekrar' },
     ])
+  })
+})
+
+describe('toFileCell', () => {
+  it("uygulamanın Date'i yerel gün ve saatiyle gelir: Excel tarihi gibi UTC okunup bir gün geri kaymaz", () => {
+    const tz = process.env.TZ
+    process.env.TZ = 'Europe/Istanbul'
+    try {
+      const due: ColumnDef<P> = { id: 'code', header: 'Vade', type: 'date' }
+      const at: ColumnDef<P> = { id: 'code', header: 'An', type: 'datetime' }
+      expect(cellValue(due, toFileCell(new Date(2026, 10, 24)), env)).toBe('2026-11-24')
+      expect(cellValue(at, toFileCell(new Date(2026, 10, 24, 1, 30)), env)).toBe(
+        new Date(2026, 10, 24, 1, 30).toISOString(),
+      )
+    } finally {
+      process.env.TZ = tz
+    }
   })
 })

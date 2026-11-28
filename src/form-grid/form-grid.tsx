@@ -28,7 +28,7 @@ import type { CellAction, CellActionContext, ColumnDef } from '../types/columns'
 import { generatePassword } from '../core/cells/password'
 import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
-import { decimalPlaces, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
+import { decimalPlaces, findOption, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
 import { RemoteLabels } from '../core/cells/remote-labels'
 import { matchAjaxTexts } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
@@ -264,22 +264,24 @@ export function SheetGrid<Row extends object>({
 }: FormGridProps<Row> & SheetGridExtras<Row>) {
   const ctx = useDataTableContext()
   // Paketin kendi hücre aksiyonları uygulamanınkilerden önce gelir.
-  const columns = appColumns.filter((def) => def.when !== false).map((def) =>
-    def.type === 'password' && def.generate
-      ? {
-          ...def,
-          actions: [
-            {
-              id: 'generate-password',
-              label: ctx.i18n.t('sheet.generatePassword'),
-              icon: PasswordIcon,
-              run: (_row: Row, { setValue }: CellActionContext) => setValue?.(generatePassword()),
-            },
-            ...(def.actions ?? []),
-          ],
-        }
-      : def,
-  )
+  const columns = appColumns
+    .filter((def) => def.when !== false)
+    .map((def) =>
+      def.type === 'password' && def.generate
+        ? {
+            ...def,
+            actions: [
+              {
+                id: 'generate-password',
+                label: ctx.i18n.t('sheet.generatePassword'),
+                icon: PasswordIcon,
+                run: (_row: Row, { setValue }: CellActionContext) => setValue?.(generatePassword()),
+              },
+              ...(def.actions ?? []),
+            ],
+          }
+        : def,
+    )
   const root = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -292,12 +294,13 @@ export function SheetGrid<Row extends object>({
   const pinLeft = [...(columns[0] ? [columns[0].id as string] : []), ...(pinned?.start ?? [])]
   const pinRight = pinned?.end ?? []
   const layout = useColumnLayout({ columns, layout: { pinned: { left: pinLeft, right: pinRight } } })
-  // Düzen ilk çizimde kurulur: sabitleme sonradan değişince uygulanır, boyamadan önce (genişlikler korunur).
-  const pinKey = `${pinLeft.join(',')}|${pinRight.join(',')}`
-  const appliedPins = useRef(pinKey)
+  // Düzen ilk çizimde kurulur: sıra ya da sabitleme sonradan değişince uygulanır, boyamadan önce (genişlikler korunur).
+  // Sıra da anahtarda: DataSheet'in Sütunlar penceresi yalnız sırayı değiştirebilir.
+  const layoutKey = `${columns.map((c) => c.id).join(',')}|${pinLeft.join(',')}|${pinRight.join(',')}`
+  const applied = useRef(layoutKey)
   useLayoutEffect(() => {
-    if (appliedPins.current === pinKey) return
-    appliedPins.current = pinKey
+    if (applied.current === layoutKey) return
+    applied.current = layoutKey
     const ids = columns.map((c) => c.id as string)
     layout.arrange({ order: ids, visible: ids, start: pinLeft.length, end: pinRight.length })
   })
@@ -316,7 +319,7 @@ export function SheetGrid<Row extends object>({
     isNew,
     optionOf: (def, value) => {
       if (isEmptyValue(value)) return undefined
-      if (def.type === 'select') return def.options.find((o) => String(o.value) === String(value))
+      if (def.type === 'select') return findOption(def.options, value)
       if (def.type === 'ajax') return labels.option(def.id, def.remote, value as string | number)
     },
   })

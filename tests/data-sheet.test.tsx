@@ -407,6 +407,37 @@ describe('içe ve dışa aktarma', () => {
     await act(async () => sheet.undo())
     expect(sheet.isDirty).toBe(false)
   })
+  it('önizleme ajax kodunu eşleştirerek sayar: kayıttaki tedarikçinin kodu gelen satır güncellenmiş sayılmaz', async () => {
+    const match = vi.fn(async (texts: string[]) =>
+      texts.map((t) => (t === 'T-1' ? { value: 'u-1', label: 'Tedarikçi 1' } : null)),
+    )
+    const cols: Array<ColumnDef<Product>> = [
+      ...columns.slice(0, 3),
+      {
+        id: 'note',
+        header: 'Tedarikçi',
+        type: 'ajax',
+        remote: { search: async () => ({ items: [], hasMore: false }), resolve: async () => [], match },
+      },
+    ]
+    render(<Harness rows={[{ ...loaded[0]!, note: 'u-1' }, loaded[1]!]} onSave={async () => {}} cols={cols} />)
+    await flush()
+    await act(async () => {
+      void sheet.importFile()
+    })
+    const input = document.querySelector<HTMLInputElement>('.dt-import-dialog input[type="file"]')!
+    await act(async () => {
+      fireEvent.change(input, {
+        target: { files: [new File(['Kod;Ad;Fiyat;Tedarikçi\nA-1;Pompa;10;T-1\n'], 'u.csv')] },
+      })
+    })
+    await waitFor(() =>
+      expect(document.querySelector('.dt-import-dialog')?.textContent).toContain('Listedeki 0 satır güncellenir'),
+    )
+    expect(screen.getByRole('button', { name: 'Tabloya uygula' })).toHaveProperty('disabled', true)
+    // Uygula aynı eşleşmeyi kullanır: sunucuya ikinci kez sorulmaz.
+    expect(match).toHaveBeenCalledTimes(1)
+  })
   it('vazgeçilince null döner; .xls reddedilir', async () => {
     await open()
     let done: Promise<unknown> = Promise.resolve()

@@ -2,18 +2,19 @@
 // Tabloya uygula. Dosya yalnız tabloyu doldurur; kayıt Kaydet'tedir. Saf adımlar `match.ts`'te.
 import { Dialog } from '@base-ui/react/dialog'
 import { CaretDownIcon, FileArrowUpIcon, FileCsvIcon, FileXlsIcon } from '@phosphor-icons/react'
-import { useState, type DragEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type DragEvent } from 'react'
 import type { ColumnDef } from '../../types/columns'
 import type { SheetImportResult } from '../../types/data-sheet'
 import type { RemoteLabels } from '../../core/cells/remote-labels'
+import type { MatchedTexts } from '../../core/cells/match-texts'
 import { columnName } from '../../core/columns/column-name'
 import { plainText } from '../../core/export/cells'
 import { getFormat } from '../../core/format'
 import { useDataTableContext } from '../../core/provider'
 import { useParseEnv } from '../../core/sheet/cell-editor'
 import type { SheetStore } from '../../core/sheet/store'
-import { resolveImport } from './apply'
-import { cellText, cellValue, detectHeaderRow, matchColumns, planImport } from './match'
+import { matchImport, planWith } from './apply'
+import { cellText, cellValue, detectHeaderRow, matchColumns } from './match'
 import { ImportError, readFile, type FileSheet } from './read'
 
 export interface ImportDialogProps<Row extends object> {
@@ -46,7 +47,8 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
   const [file, setFile] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [addNew, setAddNew] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const [matched, setMatched] = useState<{ sheets: FileSheet[]; key: string; found: MatchedTexts | null } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [over, setOver] = useState(false)
 
   // Pencere sütununa (object/array) dosyadan metin yazılmaz; accessor'lı ve kilitli sütun alan değildir.
@@ -83,40 +85,39 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
   const colOf = (id: string | null) => (id ? p.columns.findIndex((c) => c.id === id) : -1)
   const mapping = (file?.mapping ?? []).map((id) => (colOf(id) >= 0 ? colOf(id) : null))
   const keyFile = file ? file.mapping.indexOf(p.keyColumn) : -1
-  // Önizleme ajax'ı çözmez: metin olduğu gibi sayılır (sayılar değişmez, yalnız değer).
-  const preview = file
-    ? planImport({
-        data: body,
-        mapping,
-        columns: p.columns,
-        rows: p.rows,
-        keyColumn: p.keyColumn,
-        addNew,
-        value: (def, c) => cellValue(def, c, parseEnv),
-      })
+  // `ajax` sütunundaki metinler (kod, ad) önizlemeden önce uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı
+  // yol): çevrilmeden sayılsa kayıttaki kimlikle karşılaştırılan kod hep "güncellenir" sayılırdı. Uygula aynı planı
+  // yazar, ikinci kez sorulmaz. Eşleme yalnız dosya, sayfa ya da `ajax` sütununun eşlemesi değişince yenilenir.
+  const ajaxKey = JSON.stringify([
+    file?.sheet,
+    file?.header,
+    mapping.map((c) => (c !== null && p.columns[c]!.type === 'ajax' ? c : null)),
+  ])
+  const runMatch = useEffectEvent(() => {
+    if (!file) return
+    const { sheets } = file
+    const done = (found: MatchedTexts | null) => setMatched({ sheets, key: ajaxKey, found })
+    matchImport({ data: body, mapping, columns: p.columns }, p.labels).then(done, () => done(null))
+  })
+  useEffect(() => runMatch(), [file?.sheets, ajaxKey, attempt])
+  const current = file && matched?.sheets === file.sheets && matched.key === ajaxKey ? matched : null
+  // Eşleme hata verdi: hatayı uygulamanın istemcisi söyler; Uygula yeniden dener.
+  const failed = current?.found === null
+  const preview = current?.found
+    ? planWith(
+        { data: body, mapping, columns: p.columns, rows: p.rows, keyColumn: p.keyColumn, addNew, env: parseEnv },
+        current.found,
+      )
     : null
   const total = p.rows.length + (preview?.added ?? 0)
   const tooMany = total > p.maxRows
-  const canApply = !!preview && keyFile >= 0 && !tooMany && !busy && preview.cells.length > 0
+  const canApply = keyFile >= 0 && (failed || (!!preview && !tooMany && preview.cells.length > 0))
 
-  const apply = async () => {
-    if (!file || !canApply) return
-    setBusy(true)
-    // `ajax` sütunundaki metinler (kod, ad) uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı yol). Eşleme
-    // hata verirse pencere açık kalır, yeniden denenebilir; hatayı uygulamanın istemcisi söyler.
-    const plan = await resolveImport({
-      data: body,
-      mapping,
-      columns: p.columns,
-      rows: p.rows,
-      keyColumn: p.keyColumn,
-      addNew,
-      labels: p.labels,
-      env: parseEnv,
-    }).catch(() => null)
-    if (!plan) return setBusy(false)
-    p.store.importCells(plan.cells)
-    p.onClose({ updated: plan.updated, added: plan.added })
+  const apply = () => {
+    if (!canApply) return
+    if (!preview) return setAttempt((n) => n + 1)
+    p.store.importCells(preview.cells)
+    p.onClose({ updated: preview.updated, added: preview.added })
   }
 
   const firstValue = (j: number, id: string | null): string => {
@@ -316,7 +317,7 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
 
           <div className="dt-dialog-actions">
             <Dialog.Close className="dt-btn">{t('common.cancel')}</Dialog.Close>
-            <button type="button" className="dt-btn dt-btn-primary" disabled={!canApply} onClick={() => void apply()}>
+            <button type="button" className="dt-btn dt-btn-primary" disabled={!canApply} onClick={apply}>
               {t('import.apply')}
             </button>
           </div>

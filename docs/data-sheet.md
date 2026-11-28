@@ -189,7 +189,8 @@ Vue 07 §13 ve D46, şu farklarla:
 - Excel'deki boş hücre mevcut değeri silmez. İçe aktarma tek geri al adımıdır.
 - **Penceresiz içe aktarma (R45):** `sheet.importRows(records, { addNew = true })` uygulamanın başka bir sistemden
   getirdiği kayıtları alır. Kayıt sütun kimliğiyle yazılır (`{ code, title }`); değer dosya hücresi gibi çözülür (sayı
-  ham metniyle, seçim değer ya da etiketle, `ajax` `remote.match` ile), eşleme ve sayılar penceredekiyle aynıdır. Alan
+  ham metniyle, seçim değer ya da etiketle, `ajax` `remote.match` ile, JS `Date` yerel gün ve saatiyle), eşleme ve sayılar
+  penceredekiyle aynıdır. Alan
   listesi görünen sütunlardır; kayıtların doldurduğu gizli alan sütunu önce açılır (gizli sütun değişikliğe girmez,
   yazılan kaydedilmezdi), yazma yeni çizimden sonradır. Tümü görünümüne geçer, tek geri al adımıdır; `maxRows` aşılırsa hiçbir şey
   yazılmaz ve söz reddedilir. Bildirim uygulamanındır.

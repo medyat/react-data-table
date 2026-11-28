@@ -1,6 +1,9 @@
 // @vitest-environment node
 // FormGrid A adımı: hücre doğrulaması (tip → validate → warn), sunucu hatalarının sütuna eşlenmesi, seçim özeti.
 import { describe, expect, it } from 'vitest'
+import { RemoteLabels } from '../src/core/cells/remote-labels'
+import { formatCell } from '../src/core/cells/format'
+import { getFormat } from '../src/core/format'
 import { createI18n } from '../src/core/i18n'
 import { mapErrors } from '../src/core/sheet/errors'
 import { collectIssues, nextError } from '../src/core/sheet/issues'
@@ -27,6 +30,19 @@ const unit: ColumnDef<Line> = {
 }
 
 describe('cellIssue', () => {
+  it('seçenek değeri metin ya da sayı gelse de aynı seçenektir: etiket yazılır, hata yok (tek kural, findOption)', () => {
+    const installment: ColumnDef<Line> = {
+      id: 'qty',
+      header: 'Taksit',
+      type: 'select',
+      options: [{ value: 1, label: 'Tek çekim' }],
+    }
+    const env = { fmt: getFormat('tr'), i18n, today: new Date(), labels: new RemoteLabels() }
+    expect(cellIssue(installment, '1', ctx, i18n)).toBeNull()
+    expect(formatCell(installment, row, '1', env)).toBe('Tek çekim')
+    const many: ColumnDef<Line> = { ...installment, type: 'multiselect' } as ColumnDef<Line>
+    expect(cellIssue(many, ['1'], ctx, i18n)).toBeNull()
+  })
   it('tip hatası önce: sayı değil, formül, tarih değil, seçenek değil (yakın öneriyle)', () => {
     const qty: ColumnDef<Line> = { id: 'qty', header: 'Miktar', type: 'decimal', validate: () => 'kural' }
     expect(cellIssue(qty, 'abc', ctx, i18n)).toEqual({ level: 'error', message: 'Sayı girin', suggest: undefined })

@@ -16,8 +16,15 @@ export interface FormatEnv {
 export const isEmptyValue = (v: unknown): boolean =>
   v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0)
 
+/**
+ * Değerin seçeneği. Metin olarak karşılaştırılır: sunucu aynı değeri "1" ya da 1 gönderebilir; çizim, doğrulama ve
+ * `onChange` aynı seçeneği bulmalı (biri katı biri gevşekken hücre seçeneğiyle yazılıp "seçenek değil" diyordu).
+ */
+export const findOption = <O extends OptionDef>(options: readonly O[] | undefined, value: unknown): O | undefined =>
+  options?.find((o) => String(o.value) === String(value))
+
 export const optionLabel = (options: OptionDef[] | undefined, value: unknown): string =>
-  options?.find((o) => o.value === value)?.label ?? String(value)
+  findOption(options, value)?.label ?? String(value)
 
 /** URL'den yalnızca host (03: protokol gizli). Geçersizse olduğu gibi. */
 export function urlHost(value: string): string {
@@ -87,9 +94,7 @@ export function formatCell<Row extends object>(def: ColumnDef<Row>, row: Row, va
     case 'user': {
       const ids = (Array.isArray(value) ? value : [value]) as Array<string | number>
       return fmt.list(
-        ids.map(
-          (id) => def.options?.find((o) => o.value === id)?.label ?? env.labels.label(def.id as string, def.remote, id),
-        ),
+        ids.map((id) => findOption(def.options, id)?.label ?? env.labels.label(def.id as string, def.remote, id)),
       )
     }
     case 'date':

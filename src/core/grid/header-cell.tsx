@@ -98,8 +98,10 @@ export function HeaderCell<Row extends object>({
     if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.shiftKey) {
       e.preventDefault()
       const left = k === 'ArrowLeft'
-      if (e.altKey) move(left ? -1 : 1)
-      else layout.setWidth(column.id, layout.widthOf(column.id) + (left ? -16 : 16))
+      // Taşıma menünün eylemidir: menüsüz başlıkta (FormGrid) sıra tanımdan gelir.
+      if (e.altKey) {
+        if (menu) move(left ? -1 : 1)
+      } else layout.setWidth(column.id, layout.widthOf(column.id) + (left ? -16 : 16))
     }
   }
 

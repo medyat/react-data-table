@@ -25,9 +25,10 @@ const matchOption = (options: OptionDef[], text: string, locale: string): unknow
   return o ? o.value : text.trim()
 }
 
+// Yalnız ";": kopya etiketleri "; " ile birleştirir (plainText), etiket virgül taşıyabilir ("Kırmızı, koyu").
 const splitList = (s: string): string[] =>
   s
-    .split(/[;,]/)
+    .split(';')
     .map((p) => p.trim())
     .filter(Boolean)
 

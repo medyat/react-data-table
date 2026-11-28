@@ -11,6 +11,7 @@ import {
   decimalPlaces,
   minDecimalPlaces,
   formatArrayItem,
+  findOption,
   formatCell,
   isEmptyValue,
   optionLabel,
@@ -228,7 +229,7 @@ function resolveUsers<Row extends object>(
 }
 
 const optionBadge = (options: OptionDef[], v: unknown) => {
-  const opt = options.find((o) => o.value === v)
+  const opt = findOption(options, v)
   return opt ? (
     <Badge key={String(v)} tone={opt.tone} label={opt.label} />
   ) : (

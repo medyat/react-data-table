@@ -323,6 +323,7 @@ F3 kararları:
   geçer, böylece kopyalanan geri yapıştırılır. Tek değer + aralık: aralığın hepsine. Kilitli hücre atlanır.
 - `ajax` hücresinin kopyası seçeneğin kodudur (`OptionDef.code`), yoksa etiketi; kimlik değil (R49). Izgaranın kendi
   kopyası aynı sütuna geri yapıştırılınca değer kopyadan gelir; dışarıdan gelen metin `match`'ten geçer.
+- `multiselect` kopyası etiketleri `; ` ile birleştirir, yapıştırma yalnız `;` ile böler: etiket virgül taşıyabilir.
 - Aynı yapıştırmada `onChange`'in yazdığı alanı boş hücre ezmez (kod + boş Ad → Ad üründen), dolu hücre ezer.
 - Yapıştırmadaki boş Excel satırı da satır olur: atılsaydı alttaki satırlar yukarı kayardı.
 - ⌘D Excel'deki gibi: aralıkta ilk satır aşağı, tek satırda üstteki satır. Seri (1, 2, 3…) yok.

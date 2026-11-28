@@ -59,6 +59,18 @@ describe('parseInput', () => {
     expect(parseInput(b, '0', tr)).toBe(false)
     expect(parseInput(b, 'belki', tr)).toBe('belki')
   })
+  it('çoklu seçim yalnız ";" ile bölünür: kopyanın birleştirdiği virgüllü etiket geri yapıştırılınca bütün kalır', () => {
+    const colors: ColumnDef = {
+      id: 'colors',
+      header: 'Renkler',
+      type: 'multiselect',
+      options: [
+        { value: 'rk', label: 'Kırmızı, koyu' },
+        { value: 'm', label: 'Mavi' },
+      ],
+    }
+    expect(parseInput(colors, 'Kırmızı, koyu; Mavi', tr)).toEqual(['rk', 'm'])
+  })
   it('inputText: ham metin; seçenek etiketi; boş → ""', () => {
     expect(inputText(price, 2240)).toBe('2240')
     expect(inputText(unit, 'pcs')).toBe('Pieces')

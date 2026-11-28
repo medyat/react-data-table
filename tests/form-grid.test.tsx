@@ -82,6 +82,35 @@ describe('FormGrid iskeleti', () => {
     await flush()
     expect(document.querySelector('.dt-form-grid .dt-head')?.textContent).not.toContain('Promosyon')
   })
+  it('sütunların sırası değişince ızgara yeni sırayı alır (DataSheet Sütunlar penceresi; sabitleme aynı kalsa da)', async () => {
+    const heads = () =>
+      [...document.querySelectorAll<HTMLElement>('.dt-form-grid .dt-head-cell[data-col] .dt-head-label')].map(
+        (h) => h.textContent,
+      )
+    const view = render(<FormGrid label="Satırlar" rows={initial} onRowsChange={() => {}} columns={columns} />)
+    await flush()
+    expect(heads()).toEqual(['Ürün*', 'Miktar', 'Promosyon'])
+    view.rerender(
+      <FormGrid
+        label="Satırlar"
+        rows={initial}
+        onRowsChange={() => {}}
+        columns={[columns[0]!, columns[2]!, columns[1]!]}
+      />,
+    )
+    await flush()
+    expect(heads()).toEqual(['Ürün*', 'Promosyon', 'Miktar'])
+  })
+  it('başlıkta ⌥⇧→ sütunu taşımaz: FormGrid sütunları taşınmaz, sıra tanımdan gelir', async () => {
+    render(<FormGrid label="Satırlar" rows={initial} onRowsChange={() => {}} columns={columns} />)
+    await flush()
+    const label = document.querySelector<HTMLElement>('.dt-form-grid .dt-head-cell[data-col="qty"] .dt-head-label')!
+    fireEvent.keyDown(label, { key: 'ArrowRight', shiftKey: true, altKey: true })
+    await flush()
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.dt-form-grid .dt-head-cell[data-col]')].map((h) => h.dataset.col),
+    ).toEqual(['code', 'qty', 'gift'])
+  })
   it('resize tutamacına çift tık sütunu varsayılan genişliğine döndürür', async () => {
     render(<Harness />)
     await flush()
@@ -599,10 +628,15 @@ describe('ajax kopyası', () => {
     await flush()
     expect(document.querySelectorAll('.dt-form-grid .dt-cell[data-col="0"]').length).toBeLessThan(200)
     fireEvent.pointerDown(cell(0, 0), { button: 0 })
-    fireEvent.keyDown(cell(0, 0), { key: 'a', ...(/Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }) })
+    fireEvent.keyDown(cell(0, 0), {
+      key: 'a',
+      ...(/Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }),
+    })
     await flush()
     const data: Record<string, string> = {}
-    fireEvent.copy(cell(0, 0), { clipboardData: { setData: (t: string, v: string) => (data[t] = v), getData: () => '' } })
+    fireEvent.copy(cell(0, 0), {
+      clipboardData: { setData: (t: string, v: string) => (data[t] = v), getData: () => '' },
+    })
     expect(data['text/plain']!.split('\n')).toEqual(rows.map((r) => `K-${r.product}`))
   })
 })
@@ -610,7 +644,9 @@ describe('ajax kopyası', () => {
 describe('aralığa tek değer yapıştırma', () => {
   it('her ajax sütunu eşleşir: tek kod iki konum sütununa yayılınca ikisi de seçeneğe çevrilir', async () => {
     type M = { from: number | string | null; to: number | string | null }
-    const match = vi.fn(async (texts: string[]) => texts.map((t) => (t === 'MERKEZ / A-1' ? { value: 5, label: t } : null)))
+    const match = vi.fn(async (texts: string[]) =>
+      texts.map((t) => (t === 'MERKEZ / A-1' ? { value: 5, label: t } : null)),
+    )
     const remote = { search: async () => ({ items: [], hasMore: false }), resolve: async () => [], match }
     const cols: Array<ColumnDef<M>> = [
       { id: 'from', header: 'Konum', type: 'ajax', remote },

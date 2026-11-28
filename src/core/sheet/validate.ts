@@ -2,7 +2,7 @@
 // zorunluluğu sunucu söyler (form-grid.md §6).
 import { isDecimalType, isDecimalValue } from '../format/decimal'
 import type { ColumnDef, OptionDef, ValidationContext } from '../../types/columns'
-import { isEmptyValue } from '../cells/format'
+import { findOption, isEmptyValue } from '../cells/format'
 import { TYPE_SPECS } from '../cells/specs'
 import { toDate } from '../format'
 import type { I18n } from '../i18n'
@@ -53,7 +53,7 @@ export function typeIssue(def: ColumnDef, value: unknown, i18n: I18n, labels?: R
     return error(t('sheet.notADate'))
   if (def.type === 'boolean' && typeof value !== 'boolean')
     return error(t('sheet.notAnOption', { value: String(value) }))
-  if (def.type === 'select' && !def.options.some((o) => o.value === value))
+  if (def.type === 'select' && !findOption(def.options, value))
     return error(
       t('sheet.notAnOption', { value: String(value) }),
       closestOption(def.options, String(value), i18n.locale),
@@ -62,7 +62,7 @@ export function typeIssue(def: ColumnDef, value: unknown, i18n: I18n, labels?: R
   if (def.type === 'ajax' && labels?.isUnmatched(def.id, value))
     return error(t('sheet.notAnOption', { value: String(value) }))
   if (def.type === 'multiselect') {
-    const bad = (Array.isArray(value) ? value : [value]).find((v) => !def.options.some((o) => o.value === v))
+    const bad = (Array.isArray(value) ? value : [value]).find((v) => !findOption(def.options, v))
     if (bad !== undefined) return error(t('sheet.notAnOption', { value: String(bad) }))
   }
   return null
