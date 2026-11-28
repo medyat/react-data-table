@@ -57,6 +57,12 @@ afterEach(() => {
 })
 
 describe('telefon düzeni', () => {
+  it('minimal: telefonda da eylemler ⋯ menüsünde kalır', async () => {
+    await mount(<Table toolbar="minimal" actions={[{ id: 'tag', label: 'Print labels', run: () => {} }]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await flush()
+    expect(screen.getByRole('menuitem', { name: 'Print labels' })).toBeTruthy()
+  })
   it('kökte is-phone; Display yok; yalnızca birincil sütun başa sabit, sona sabit yok', async () => {
     await mount(<Table />)
     expect(document.querySelector('.dt-list')!.classList).toContain('is-phone')

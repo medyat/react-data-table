@@ -77,6 +77,22 @@ describe('yuvalar ve daralma', () => {
     view.rerender(<Table toolbar={false} />)
     expect(document.querySelector('.dt-toolbar')).toBeNull()
   })
+  it('minimal: ⋯ yalnız menüye düşen eylemleri tutar; Export, yenileme, Print girmez', async () => {
+    const view = await mount(<Table toolbar="minimal" onPrint={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull()
+    view.rerender(
+      <Table
+        toolbar="minimal"
+        onPrint={() => {}}
+        actions={[{ id: 'tag', label: 'Print labels', menu: true, run: () => {} }]}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    await flush()
+    expect([...document.querySelectorAll('.dt-more-menu [role="menuitem"]')].map((i) => i.textContent)).toEqual([
+      'Print labels',
+    ])
+  })
   it('640–1023 px kartta Display yalnızca ikon, ipucu adı taşır', async () => {
     mockCardWidth(800)
     await mount(<Table />)

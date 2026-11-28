@@ -258,6 +258,12 @@ describe('bulk bar', () => {
     expect(document.querySelector('.dt-toolbar')).not.toBeNull()
   })
 
+  it('selectionBar="toolbar" ama araç çubuğu yok: toplu eylemler yüzen çubukta', async () => {
+    await mount({ selectable: true, selectionBar: 'toolbar', toolbar: false, bulkActions: actions })
+    fireEvent.click(box(0))
+    expect(bar()!.classList).toContain('is-floating')
+  })
+
   it('selectionBar="toolbar": seçim varken araç çubuğunun yerine', async () => {
     await mount({ selectable: true, selectionBar: 'toolbar', bulkActions: actions })
     expect(document.querySelector('.dt-toolbar')).not.toBeNull()

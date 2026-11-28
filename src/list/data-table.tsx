@@ -749,40 +749,51 @@ export function DataTable<Row extends object>({
               )
             }
             more={(overflow) =>
-              phone
-                ? toolbar === 'auto' && (
-                    <PhoneMoreSheet
-                      density={table.density}
-                      onDensity={table.densityFixed ? undefined : (density) => prefs.set({ density })}
-                      columns={table.layout.panel}
-                      counts={table.layout.counts}
-                      onColumnsSave={table.layout.arrange}
-                      sort={q.sort}
-                      onSort={(sort) => table.setQuery({ sort })}
-                      persistent={prefs.persistent}
-                      onReset={table.resetDisplay}
-                      actions={overflow}
-                      exportHint={exportHint}
-                      onExport={runExport}
-                      onRefresh={refetch && (() => refetch())}
-                      onPrint={print}
-                      autoRefresh={!!autoRefresh && !!refetch}
-                      autoRefreshOn={live}
-                      onAutoRefresh={setLive}
-                    />
-                  )
-                : (moreMenu || !!actions?.length) && (
-                    <MoreMenu
-                      actions={overflow}
-                      exportHint={exportHint}
-                      onExport={runExport}
-                      onRefresh={refetch && (() => refetch())}
-                      onPrint={print}
-                      autoRefresh={!!autoRefresh && !!refetch}
-                      autoRefreshOn={live}
-                      onAutoRefresh={setLive}
-                    />
-                  )
+              // minimal: ⋯ yalnız sığmayan eylemleri tutar, telefonda da (Export, yenileme, Print, görünüm `auto`'nundur).
+              toolbar === 'minimal' ? (
+                overflow.length > 0 && (
+                  <MoreMenu
+                    actions={overflow}
+                    onExport={runExport}
+                    autoRefresh={false}
+                    autoRefreshOn={false}
+                    onAutoRefresh={setLive}
+                  />
+                )
+              ) : phone ? (
+                <PhoneMoreSheet
+                  density={table.density}
+                  onDensity={table.densityFixed ? undefined : (density) => prefs.set({ density })}
+                  columns={table.layout.panel}
+                  counts={table.layout.counts}
+                  onColumnsSave={table.layout.arrange}
+                  sort={q.sort}
+                  onSort={(sort) => table.setQuery({ sort })}
+                  persistent={prefs.persistent}
+                  onReset={table.resetDisplay}
+                  actions={overflow}
+                  exportHint={exportHint}
+                  onExport={runExport}
+                  onRefresh={refetch && (() => refetch())}
+                  onPrint={print}
+                  autoRefresh={!!autoRefresh && !!refetch}
+                  autoRefreshOn={live}
+                  onAutoRefresh={setLive}
+                />
+              ) : (
+                (moreMenu || !!actions?.length) && (
+                  <MoreMenu
+                    actions={overflow}
+                    exportHint={exportHint}
+                    onExport={runExport}
+                    onRefresh={refetch && (() => refetch())}
+                    onPrint={print}
+                    autoRefresh={!!autoRefresh && !!refetch}
+                    autoRefreshOn={live}
+                    onAutoRefresh={setLive}
+                  />
+                )
+              )
             }
             end={toolbarEnd}
             primary={primaryAction}
@@ -882,7 +893,8 @@ export function DataTable<Row extends object>({
         rowError={rowError}
         reorder={reorder && { disabled: reorder.disabled ?? false, pending: order.pending, onMove: order.move }}
       />
-      {selectionBar === 'floating' && bulkBar && (
+      {/* Araç çubuğu yoksa toplu eylemler yüzen çubuğa düşer: yoksa seçim hiçbir yerde eylem bulamazdı. */}
+      {(selectionBar === 'floating' || toolbar === false) && bulkBar && (
         <BulkBar
           variant="floating"
           phone={phone}

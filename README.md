@@ -155,7 +155,7 @@ Birincil hücre gerçek bir `<a href>`'tir (D6): ⌘/orta tık tarayıcıya kal�
 ```
 
 `run` beklenmez (D20): uzun işlemin onayı, ilerlemesi ve sonucu uygulamanındır. Seçim çubuğu varsayılan olarak kartın
-altında yüzer; `bulkActions` ve `selectionActions` yoksa hiç çizilmez (seçim Export'ta ve header checkbox'ında kalır); `selectionBar="toolbar"` onu araç çubuğunun yerine koyar, `selectionActions` içeriğini tümüyle uygulamaya
+altında yüzer; `bulkActions` ve `selectionActions` yoksa hiç çizilmez (seçim Export'ta ve header checkbox'ında kalır); `selectionBar="toolbar"` onu araç çubuğunun yerine koyar (`toolbar={false}` iken yine yüzer), `selectionActions` içeriğini tümüyle uygulamaya
 bırakır. Seçili satırlar `onSelectionChange` ile de okunabilir.
 
 ### Satır sıralama
@@ -189,7 +189,7 @@ açıkken yüklenir.
   ikinciller ⋯ sayfasındadır.
 - `toolbarEnd`: araç çubuğunun sonunda serbest içerik; paket onu daraltamaz, eylem için `primaryAction` / `actions`.
 - `toolbar`: `'auto'` (varsayılan; görünümler, arama, Filter, Display, ⋯), `'minimal'` (yalnızca arama ve
-  eylemler) ya da `false`.
+  eylemler; ⋯ yalnız sığmayan eylemleri tutar, telefonda da) ya da `false`.
 - `autoRefresh={30}`: ⋯ menüsünde Auto-refresh anahtarı; açıkken footer "Live". `onPrint` verilirse ⋯ menüsünde Print.
 - `empty`: hiç kayıt yokken (filtre ve arama da yokken) gövdede gösterilecek içerik.
 - `notice`: araç çubuğu ile sütun başlıkları arasında uygulamanın şeridi (R16), ör. "Yalnızca arşivlenmiş
