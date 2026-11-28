@@ -575,6 +575,43 @@ describe('ajax yapıştırma', () => {
   })
 })
 
+describe('aralığa tek değer yapıştırma', () => {
+  it('her ajax sütunu eşleşir: tek kod iki konum sütununa yayılınca ikisi de seçeneğe çevrilir', async () => {
+    type M = { from: number | string | null; to: number | string | null }
+    const match = vi.fn(async (texts: string[]) => texts.map((t) => (t === 'MERKEZ / A-1' ? { value: 5, label: t } : null)))
+    const remote = { search: async () => ({ items: [], hasMore: false }), resolve: async () => [], match }
+    const cols: Array<ColumnDef<M>> = [
+      { id: 'from', header: 'Konum', type: 'ajax', remote },
+      { id: 'to', header: 'Hedef konum', type: 'ajax', remote },
+    ]
+    const onRows = vi.fn()
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid
+          label="Satırlar"
+          rows={[
+            { from: null, to: null },
+            { from: null, to: null },
+          ]}
+          columns={cols}
+          onRowsChange={onRows}
+        />
+      </DataTableProvider>,
+    )
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.pointerDown(cell(1, 1), { button: 0, shiftKey: true })
+    fireEvent.paste(cell(1, 1), {
+      clipboardData: { getData: (t: string) => (t === 'text/plain' ? 'MERKEZ / A-1' : '') },
+    })
+    await flush()
+    expect(onRows.mock.lastCall?.[0]).toEqual([
+      { from: 5, to: 5 },
+      { from: 5, to: 5 },
+    ])
+  })
+})
+
 describe('⌘F arama', () => {
   const mod = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true })
   it('görünen metinde bulur, Enter sonraki / ⇧Enter önceki eşleşmeyi aktif yapar, Esc kapatır ve odak hücrede', async () => {

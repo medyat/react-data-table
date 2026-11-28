@@ -22,13 +22,13 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react'
-import type { CellAction, CellActionContext, ColumnDef, OptionDef } from '../types/columns'
+import type { CellAction, CellActionContext, ColumnDef } from '../types/columns'
 import { generatePassword } from '../core/cells/password'
 import type { RowAction } from '../types/list'
 import type { FormGridProps } from '../types/form-grid'
 import { decimalPlaces, isEmptyValue, minDecimalPlaces } from '../core/cells/format'
 import { RemoteLabels } from '../core/cells/remote-labels'
-import { matchTexts } from '../core/cells/match-texts'
+import { matchColumns } from '../core/cells/match-texts'
 import { CellActionMenu, CellActions } from '../core/cells/cell-actions'
 import { cellFillStyle, renderCellContent, type RenderEnv } from '../core/cells/render-cell'
 import { alignOf, isNumericType } from '../core/cells/specs'
@@ -700,24 +700,20 @@ export function SheetGrid<Row extends object>({
     const at = store.range()
     if (!at || !matrix.length) return
     // `ajax` sütununa gelen metinler (kod) uygulamanın `match`'iyle seçeneğe çevrilir; seçenek `onChange`'e de gider.
-    const found = new Map<number, Map<string, OptionDef | null>>()
-    const width = Math.max(...matrix.map((m) => m.length))
-    for (let j = 0; j < width; j++) {
-      const def = defs[at.left + j]
-      if (def?.type !== 'ajax' || !def.remote.match) continue
-      // Eşleme hata verirse yapıştırma yapılmaz; hatayı kullanıcıya uygulamanın istemcisi söyler.
-      const map = await matchTexts(
-        def,
-        matrix.map((m) => m[j] ?? ''),
-        labels,
-      ).catch(() => null)
-      if (!map) return
-      found.set(at.left + j, map)
-    }
+    // Tek değer seçili aralığa yayılır (store.paste): aralığın her sütunu o değerle sorulur.
+    const single = matrix.length === 1 && matrix[0]!.length === 1
+    const width = single ? at.right - at.left + 1 : Math.max(...matrix.map((m) => m.length))
+    const columns = Array.from({ length: width }, (_, j) => ({
+      def: defs[at.left + j],
+      texts: single ? [matrix[0]![0]!] : matrix.map((m) => m[j] ?? ''),
+    }))
+    // Eşleme hata verirse yapıştırma yapılmaz; hatayı kullanıcıya uygulamanın istemcisi söyler.
+    const found = await matchColumns(columns, labels).catch(() => null)
+    if (!found) return
     const { skipped } = store.paste(matrix, (def, text, i, j) => {
       if (def.editor?.window) return own ? copied.current!.values[i]?.[j] : undefined
       if (own && def.type === 'ajax' && copied.current!.ids[j] === def.id) return copied.current!.values[i]?.[j]
-      const hit = found.get(defs.indexOf(def))?.get(text.trim())
+      const hit = found.get(def.id)?.get(text.trim())
       if (hit) return hit.value
       return def.type === 'ajax' ? text.trim() || null : parseInput(def as ColumnDef, text, parseEnv)
     })

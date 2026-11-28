@@ -1,8 +1,8 @@
 // İçe aktarmanın uygulama adımı (data-sheet.md §6): `ajax` sütunlarındaki metinler `remote.match` ile seçeneğe
 // çevrilir, sonra plan kurulur. Dosya penceresi ve `importRows` aynı yoldan geçer.
-import type { ColumnDef, OptionDef } from '../../types/columns'
+import type { ColumnDef } from '../../types/columns'
 import type { RemoteLabels } from '../../core/cells/remote-labels'
-import { matchTexts } from '../../core/cells/match-texts'
+import { matchColumns } from '../../core/cells/match-texts'
 import type { ParseEnv } from '../../core/sheet/parse'
 import { cellText, cellValue, planImport, type ImportPlan } from './match'
 import type { FileCell } from './read'
@@ -18,19 +18,13 @@ export async function resolveImport<Row extends object>(o: {
   labels: RemoteLabels
   env: ParseEnv
 }): Promise<ImportPlan> {
-  const found = new Map<number, Map<string, OptionDef | null>>()
-  for (const [j, col] of o.mapping.entries()) {
-    const def = col === null ? undefined : o.columns[col]
-    if (def?.type !== 'ajax' || !def.remote.match) continue
-    found.set(
-      col!,
-      await matchTexts(
-        def,
-        o.data.map((r) => cellText(r[j] ?? null)),
-        o.labels,
-      ),
-    )
-  }
+  const found = await matchColumns(
+    o.mapping.map((col, j) => ({
+      def: col === null ? undefined : o.columns[col],
+      texts: o.data.map((r) => cellText(r[j] ?? null)),
+    })),
+    o.labels,
+  )
   return planImport({
     data: o.data,
     mapping: o.mapping,
@@ -42,7 +36,7 @@ export async function resolveImport<Row extends object>(o: {
       if (def.type !== 'ajax') return cellValue(def, c, o.env)
       const text = cellText(c).trim()
       if (!text) return undefined
-      return found.get(o.columns.findIndex((c) => c.id === def.id))?.get(text)?.value ?? text
+      return found.get(def.id)?.get(text)?.value ?? text
     },
   })
 }

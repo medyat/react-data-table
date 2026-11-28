@@ -27,3 +27,23 @@ export async function matchTexts<Row>(
   )
   return map
 }
+
+/** Sütun kimliği → metin → seçenek (`null`: eşleşmedi). */
+export type MatchedTexts = Map<string, Map<string, OptionDef | null>>
+
+/**
+ * Yapıştırma ve içe aktarma için: her `ajax` sütununun metinleri `match`'e sorulur, öteki sütunlar atlanır. Bir sütun
+ * hata verirse hepsi reddedilir (yarım eşleşme yazılmaz).
+ */
+export async function matchColumns<Row>(
+  columns: Array<{ def: ColumnDef<Row> | undefined; texts: string[] }>,
+  labels: RemoteLabels,
+): Promise<MatchedTexts> {
+  const found: MatchedTexts = new Map()
+  for (const { def, texts } of columns) {
+    if (def?.type !== 'ajax' || !def.remote.match) continue
+    const map = await matchTexts(def, texts, labels)
+    found.set(def.id, new Map([...(found.get(def.id) ?? []), ...map]))
+  }
+  return found
+}

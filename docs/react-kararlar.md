@@ -595,6 +595,9 @@ oturunca çıkar.
 - Yapıştırma, içe aktarma penceresi ve `importRows` aynı yardımcıdan geçer (`core/cells/match-texts.ts`): sütunun bütün
   metinleri tek `match` çağrısıyla sorulur. Paket 100'erli soruyordu; sunucunun sınırını (Swors Laraql'ında 500) uygulama
   bilir, parçalamak onundur. 10.000 satırlık içe aktarmada 100 istek dakikalık istek sınırını dolduruyordu.
+- Sütunların dolaşılması da tek yerdedir (`matchColumns`): sonuç sütun kimliğiyle döner. Yapıştırma ona hedef aralığın
+  sütunlarını verir: tek değer aralığa yayılınca her `ajax` sütunu eşleşir. Önce yapıştırmanın kendi döngüsü panonun
+  genişliğine bakıyordu; ikinci konum sütununa ham metin hatasız yazılıyordu (2026-11-28).
 - `match`'in bulamadığı metin hücrede değer olarak kalır ama kimlik değildir: etiket önbelleği onu "yok" sayar
   (`RemoteLabels.miss`), hücre `resolve` ile sormaz. Sorulsaydı ızgara kaydırıldıkça yeni satırların metinleri için ayrı
   istekler gidiyordu (Swors'ta UUID kolonuna kod sorulup 500 dönüyordu).
