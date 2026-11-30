@@ -78,7 +78,14 @@ describe('araç çubuğu eylemleri (R25)', () => {
       <DataTableProvider>
         <Harness
           actions={[
-            { id: 'import', label: 'Import', description: 'Import rows from Excel', icon: DownloadIcon, iconOnly: true, run: load },
+            {
+              id: 'import',
+              label: 'Import',
+              description: 'Import rows from Excel',
+              icon: DownloadIcon,
+              iconOnly: true,
+              run: load,
+            },
           ]}
         />
       </DataTableProvider>,
