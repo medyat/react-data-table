@@ -100,7 +100,7 @@ export function OptionsEditor({
         <Avatar user={o as UserOption} /> {o.label}
       </>
     ) : def.type === 'select' || def.type === 'multiselect' ? (
-      <Badge tone={o.tone ?? 'gray'} label={o.label} />
+      <Badge tone={o.tone ?? 'gray'} label={o.label} icon={o.icon} />
     ) : def.type === 'color' ? (
       <>
         <span className="dt-swatch" style={{ background: String(o.value) }} aria-hidden="true" />

@@ -30,6 +30,10 @@ export interface SheetStoreOptions<Row extends object> {
   newRow?: (rows: readonly Row[]) => Partial<Row>
   /** Dolunca boş satır yok. */
   maxRows?: number
+  /** Satırlar uygulamanındır (R51): hücreler yazılır, satır eklenmez, silinmez, çoğaltılmaz. */
+  fixedRows?: boolean
+  /** Satırı silinemez yapan neden (R52); boşsa silinir. */
+  removeLock?: (row: Row) => string | null | undefined
   /** Gösterim (R41): boş satır yok, hiçbir hücre yazılmaz, satır silinmez ve çoğaltılmaz; seçim ve kopya kalır. */
   readOnly?: boolean
   /** `onChange`'e verilecek seçenek: `select`'te sütunun listesi, `ajax`'ta etiket önbelleği. */
@@ -171,7 +175,9 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
   const emit = () => {
     for (const l of listeners) l()
   }
-  const full = () => !!o.readOnly || (o.maxRows !== undefined && rows.length >= o.maxRows)
+  // Sabit satırda sınır bugünkü sayıdır: yapıştırma, çoğaltma ve araya ekleme aynı sınırla durur.
+  const limit = () => (o.fixedRows ? rows.length : (o.maxRows ?? Infinity))
+  const full = () => !!o.readOnly || rows.length >= limit()
   const rowCount = () => rows.length + (full() ? 0 : 1)
   // Tümü / sütun seçimi son dolu satırda biter: boş satır veri değil, giriş yeri (satır menüsü ona düşmesin).
   const lastRow = () => Math.max(rows.length, 1) - 1
@@ -286,7 +292,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       let row = next[c.row]
       if (!row) {
         if (c.row !== next.length || (!create && isEmptyValue(c.value))) continue
-        if (o.maxRows !== undefined && next.length >= o.maxRows) continue
+        if (next.length >= limit()) continue
         // Doğan satır `newRow`'un alanlarıyla başlar; onlar patch değil satırın tabanıdır (geri al satırı kaldırır).
         const base = { ...o.newRow?.(next) }
         row = base as Row
@@ -592,12 +598,12 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const single = matrix.length === 1 && matrix[0]!.length === 1
       const height = single && anchor ? r.bottom - r.top + 1 : matrix.length
       const width = single && anchor ? r.right - r.left + 1 : Math.max(...matrix.map((m) => m.length))
-      const limit = o.maxRows ?? Infinity
+      const max = limit()
       const cells: Array<{ row: number; col: number; value: unknown }> = []
       let skipped = 0
       for (let i = 0; i < height; i++) {
         const row = r.top + i
-        if (row >= limit) {
+        if (row >= max) {
           skipped++
           continue
         }
@@ -680,10 +686,20 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       active = { row: end, col: r.right }
       if (!write(cells, 'fill')) emit()
     },
-    /** Seçimdeki satırları siler (menü); geri alınınca yerlerine döner. Boş satır silinmez. */
+    /** Seçimdeki satırlardan ilk kilitlinin nedeni (R52); hepsi silinebiliyorsa null. */
+    removeBlocked(): string | null {
+      const r = range()
+      if (!r || !o.removeLock) return null
+      for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1); i++) {
+        const reason = o.removeLock(rows[i]!)
+        if (reason) return reason
+      }
+      return null
+    },
+    /** Seçimdeki satırları siler (menü); geri alınınca yerlerine döner. Boş satır silinmez; kilitli satır varsa hiçbiri. */
     removeRows() {
       const r = range()
-      if (!r || o.readOnly) return
+      if (!r || o.readOnly || o.fixedRows || store.removeBlocked()) return
       const indexes: number[] = []
       for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1); i++) indexes.push(i)
       if (!indexes.length) return
@@ -705,7 +721,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     duplicate() {
       const r = range()
       if (!r || editing || o.readOnly) return
-      const room = (o.maxRows ?? Infinity) - rows.length
+      const room = limit() - rows.length
       const copies: Row[] = []
       for (let i = r.top; i <= Math.min(r.bottom, rows.length - 1) && copies.length < room; i++) {
         let copy = { ...o.newRow?.(rows) } as Row
@@ -723,7 +739,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const r = range()
       if (!r || editing || o.readOnly) return
       const last = Math.min(r.bottom, rows.length - 1)
-      const count = Math.min(Math.max(last - r.top + 1, 1), (o.maxRows ?? Infinity) - rows.length)
+      const count = Math.min(Math.max(last - r.top + 1, 1), limit() - rows.length)
       if (count <= 0) return
       const blanks: Row[] = []
       for (let i = 0; i < count; i++) blanks.push({ ...o.newRow?.([...rows, ...blanks]) } as Row)

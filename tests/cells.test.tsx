@@ -161,6 +161,12 @@ describe('seçim tipleri', () => {
     // Orta yeşilde siyah yazının kontrastı beyazınkinden yüksek; eski formül beyaz seçiyordu.
     expect(f.style.color).toBe('var(--dt-fill-text-dark)')
   })
+  it('select: seçeneğin ikonu noktanın yerine çizilir (R53)', () => {
+    const Truck = (props: { className?: string }) => <svg data-testid="truck" {...props} />
+    const w = render(col('select', { options: [{ value: 1, label: 'Despatch', icon: Truck }] }), 1)
+    expect(w.find('.dt-badge .dt-badge-icon')).not.toBeNull()
+    expect(w.find('.dt-badge-dot')).toBeNull()
+  })
   it('multiselect: 2 + N', () => {
     const m = render(col('multiselect', { options }), ['in_progress', 'done', 'custom'])
     expect(m.findAll('.dt-badge')).toHaveLength(2)

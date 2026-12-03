@@ -763,3 +763,35 @@ eklenmez.
 - `importRows` ile yazmak değeri dosya hücresi gibi metinden yeniden çözer ve Tümü'ne geçer; seçimle çalışan bir
   işlem görünümü değiştirmemeli. Vue'da karşılığı yok.
 
+## R51 · Sabit satırlar: `fixedRows`
+
+- Bazı ızgaralarda satırları kullanıcı değil uygulama belirler: Swors'ta her vergi sınıfına ve ek vergiye muhasebe
+  hesabı seçilen tablo; satır firmanın vergisidir, eklenen ya da silinen satırın sunucuda karşılığı yoktur.
+- `maxRows` yetmez: dolu ızgarada ekleme kapanır ama silme açıktır, silinen satır ekrandan kaybolurdu.
+- Kural store'da tek yerde: sınır bugünkü satır sayısıdır (`limit()`), `removeRows` hiçbir şey yapmaz. Menü ve
+  telefonun "Satır ekle"si yalnız gösterimi kapatır; ⌘⌫ ve yapıştırma da store'dan geçtiği için aynı kurala uyar.
+- Vue'da karşılığı yok.
+
+## R52 · Satır başına silme kilidi: `removeLock`
+
+- Bazı satırlar silinmemeli ama düzenlenebilir: Swors'ta faturalanmış sevk belgesi satırı (önce fatura değişir).
+  Hücreleri `editable` kilitler; satırın kendisi için karşılık yoktu, sunucu kayıtta reddediyordu.
+- `removeLock(row)` nedeni döner (boşsa silinir). Gerekçe zorunludur: silinemeyen satırın nedeni her zaman söylenir,
+  pakete genel bir "silinemez" metni gerekmez. Sütunun `lockedHint`'inin satır karşılığı.
+- Kural store'da: `removeBlocked()` seçimdeki ilk kilidin nedeni, `removeRows()` kilitli satır içeren seçimi hiç
+  silmez (yarım silme kullanıcıyı şaşırtır). ⋯ › Sil gizlenmez, pasif olur ve nedeni ikinci satırda yazar (D36:
+  duruma bağlı pasiflik `disabled`). ⌘⌫ nedeni durum çubuğunda söyler.
+- Vue'da karşılığı yok.
+
+## R53 · Seçeneğin ikonu ve uygulamanın rozet biçimi
+
+- Swors'ta işlem türünün rengi ve ikonu ailesinden gelir; liste sütununa özel hücre yazmak filtrede ve hücre
+  düzenleyicide rozeti gri bırakıyordu. Renk ve ikon seçeneğin tanımında olunca hücre, filtre ve DataSheet seçicisi
+  aynı rozeti çizer.
+- `OptionDef.icon`: noktanın yerine ikon, tonun renginde (`Badge` zaten ikon alıyordu: boolean).
+- `--dt-radius-badge` (verilmezse `--dt-radius-pill`): rozet köşesi uygulamanın rozetine eşitlenir. İki değişken de
+  `tokens.css`'te tanımlı değil, CSS'te varsayılanla okunur: token tablosu Vue spesifikasyonundan üretilir, bu iki
+  ayar yalnız React'te.
+- `--dt-tone-custom-fg`: özel tonda (`{ light, dark }`) yazı rengi; verilmezse tonun kendisi. Uygulama yazıyı metin
+  renginde tutup rengi ikona ve zemine bırakabilir. Hazır tonlar ve dolu hap etkilenmez.
+- Vue'da karşılığı yok.

@@ -3,7 +3,7 @@
 // hatası, 1000'den büyük uyarı; "Sunucu hataları" kaydetmenin döndürdüğü 422'yi taklit eder (form-grid.md §6).
 // F2: Ürün sunucuda aranır (300 ms yapay gecikme), seçilince Ad ve Birim dolar (`onChange`); yeni satır KDV %20 ve
 // Adet ile başlar (`newRow`); boş Teslim belgenin tarihini soluk gösterir (`placeholder`), Promosyonlu satırda zorunlu;
-// Metre tek satırda seçilebilir (`optionEnabled`); "En çok 6 satır" `maxRows`.
+// Metre tek satırda seçilebilir (`optionEnabled`); "En çok 6 satır" `maxRows`; "1. satır faturalandı" `removeLock` (R52).
 // F3: ⌘C/⌘X/⌘V (Excel'den kod yapıştırılınca Ad ve Birim üründen gelir, `remote.match`), ⌘D, sağ tık menüsü, ⌘F.
 // F4: Birim fiyatın aksiyonları (Geçmiş fiyatlar, ⋯ › Fiyat getir ›, ⌥↵); Lot / seri pencere düzenleyici (kalem, F2,
 // çift tık); satırdaki kalem ve ⌘↵ satır penceresi. Telefonda (dokunmatik) satıra dokunmak pencereyi açar.
@@ -303,6 +303,7 @@ export function F1FormGrid() {
   const [log, setLog] = useState('')
   const [server, setServer] = useState(false)
   const [limit, setLimit] = useState(false)
+  const [invoiced, setInvoiced] = useState(false)
   return (
     <div className="pg-form">
       <div className="pg-form-fields">
@@ -332,6 +333,10 @@ export function F1FormGrid() {
         <label>
           <input type="checkbox" checked={limit} onChange={(e) => setLimit(e.target.checked)} /> En çok 6 satır
         </label>
+        <label>
+          <input type="checkbox" checked={invoiced} onChange={(e) => setInvoiced(e.target.checked)} /> 1. satır
+          faturalandı
+        </label>
       </div>
       <FormGrid
         key={size}
@@ -340,6 +345,7 @@ export function F1FormGrid() {
         columns={size === 'big' ? wide : base}
         newRow={() => ({ vat: 20, unit: 'pcs' })}
         maxRows={limit ? 6 : undefined}
+        removeLock={(row) => (invoiced && row === rows[0] ? 'Satır faturalandı; önce fatura değişir.' : null)}
         errors={
           server
             ? {

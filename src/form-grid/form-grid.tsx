@@ -93,6 +93,8 @@ export function SheetGrid<Row extends object>({
   errors,
   newRow,
   maxRows,
+  fixedRows = false,
+  removeLock,
   rowActions = [],
   find: findable = true,
   rowDialog: dialog = true,
@@ -164,6 +166,8 @@ export function SheetGrid<Row extends object>({
     getRowId,
     newRow,
     maxRows,
+    fixedRows,
+    removeLock,
     readOnly,
     isNew,
     optionOf: (def, value) => {
@@ -478,7 +482,7 @@ export function SheetGrid<Row extends object>({
     rows,
     env,
     labels,
-    maxRows,
+    maxRows: fixedRows ? rows.length : maxRows,
     inGrid: (target) => !!posOf(target),
     focusActive,
     notify: setNotice,
@@ -490,6 +494,8 @@ export function SheetGrid<Row extends object>({
     icon: TrashIcon,
     shortcut: REMOVE_KBD,
     destructive: !removeLabel,
+    // Kilitli satır seçimdeyse (R52) pasif, nedeni ikinci satırda.
+    disabled: () => store.removeBlocked() ?? false,
     // Menüden silinince odak menüdeydi; ⋯ düğmesi silinen satırla gider, Base UI odağı geri veremez.
     run: () => {
       store.removeRows()
@@ -511,29 +517,35 @@ export function SheetGrid<Row extends object>({
                 },
               ]
             : []),
-          // Paketin satır eylemleri (pano 1e): düzenle, çoğalt; uygulamanınkiler; en altta sil.
-          {
-            id: 'duplicate',
-            label: ctx.i18n.t('sheet.menu.duplicateRows', { count }),
-            icon: CopySimpleIcon,
-            disabled: () => maxRows !== undefined && store.rows().length >= maxRows,
-            run: () => {
-              store.duplicate()
-              focusActive()
-            },
-          },
-          ...(['above', 'below'] as const).map((where) => ({
-            id: `insert-${where}`,
-            label: ctx.i18n.t(where === 'above' ? 'sheet.menu.insertAbove' : 'sheet.menu.insertBelow', { count }),
-            icon: where === 'above' ? RowsPlusTopIcon : RowsPlusBottomIcon,
-            disabled: () => maxRows !== undefined && store.rows().length >= maxRows,
-            run: () => {
-              store.insertRows(where)
-              focusActive()
-            },
-          })),
+          // Paketin satır eylemleri (pano 1e): düzenle, çoğalt; uygulamanınkiler; en altta sil. Sabit satırda yalnız düzenle.
+          ...(fixedRows
+            ? []
+            : [
+                {
+                  id: 'duplicate',
+                  label: ctx.i18n.t('sheet.menu.duplicateRows', { count }),
+                  icon: CopySimpleIcon,
+                  disabled: () => maxRows !== undefined && store.rows().length >= maxRows,
+                  run: () => {
+                    store.duplicate()
+                    focusActive()
+                  },
+                },
+                ...(['above', 'below'] as const).map((where) => ({
+                  id: `insert-${where}`,
+                  label: ctx.i18n.t(where === 'above' ? 'sheet.menu.insertAbove' : 'sheet.menu.insertBelow', { count }),
+                  icon: where === 'above' ? RowsPlusTopIcon : RowsPlusBottomIcon,
+                  disabled: () => maxRows !== undefined && store.rows().length >= maxRows,
+                  run: () => {
+                    store.insertRows(where)
+                    focusActive()
+                  },
+                })),
+              ]),
           ...rowActions,
-          { ...removeAction, label: removeLabel?.(count) ?? ctx.i18n.t('sheet.menu.removeRows', { count }) },
+          ...(fixedRows
+            ? []
+            : [{ ...removeAction, label: removeLabel?.(count) ?? ctx.i18n.t('sheet.menu.removeRows', { count }) }]),
         ]
   // ⋯ ya da sağ tık seçimin dışındaysa önce oraya gider: menü tıklanan satır(lar) için.
   const focusFor = (pos: { row: number; col: number }) => {
@@ -601,6 +613,8 @@ export function SheetGrid<Row extends object>({
       return
     }
     const pageSize = Math.max(1, Math.floor((window.innerHeight - metrics.head - metrics.foot) / (metrics.row + 1)) - 1)
+    // ⌘⌫ kilitli satırda (R52) bir şey yapmaz; nedeni durum çubuğunda söylenir.
+    if (intent.type === 'removeRows') setNotice(store.removeBlocked())
     if (applyIntent(store, intent, { pageSize })) e.preventDefault()
   }
 
@@ -854,7 +868,7 @@ export function SheetGrid<Row extends object>({
           {notice && <span className="dt-status-notice">{notice}</span>}
           <SelectionSummary store={store} columns={defs} fmt={env.fmt} i18n={ctx.i18n} />
         </div>
-        {phone && (
+        {phone && !fixedRows && (
           <div className="dt-fg-add">
             <button
               type="button"

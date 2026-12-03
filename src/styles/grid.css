@@ -757,8 +757,16 @@
 .dt-row-menu {
   width: calc(268 * var(--dt-ui-fs) / 13);
 }
+/* İki satırlı öğe (Sil ve kilidin nedeni): metin kenarlara yapışmasın, ikon ve kısayol başlığın satırında dursun;
+   ortalansalar iki satırın arasında boşta kalırlar. Boşluk liste menüsünün iki satırlı öğesiyle (.dt-item-lines) aynı. */
 .dt-menu-item.is-two-line {
   min-height: 44px;
+  align-items: flex-start;
+  padding-block: 6px;
+}
+.dt-menu-item.is-two-line .dt-menu-icon,
+.dt-menu-item.is-two-line .dt-menu-kbd {
+  margin-top: calc((1lh - 16px) / 2);
 }
 .dt-menu-text {
   display: flex;

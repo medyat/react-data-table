@@ -41,6 +41,17 @@ interface FormGridBase<Row extends object> {
 /** Düzenlenen satırlar. */
 interface FormGridEditing<Row extends object> extends FormGridBase<Row> {
   readOnly?: false
+  /**
+   * Satırlar uygulamanındır (R51): hücreler düzenlenir; boş satır, ekleme, çoğaltma ve silme yok. Örnek: her vergiye
+   * hesap seçilen tablo, satır firmanın vergisidir.
+   */
+  fixedRows?: boolean
+  /**
+   * Satırı silinemez yapan neden (R52): seçimde böyle bir satır varsa ⋯ › Sil pasiftir ve nedeni ikinci satırda
+   * yazar, ⌘⌫ satır silmez ve nedeni durum çubuğunda söyler. Hücreler yine `editable` ile kilitlenir. Örnek:
+   * faturalanmış sevk belgesi satırı.
+   */
+  removeLock?: (row: Row) => string | null | undefined
   /** Her düzenleme, geri al ve yinele yeni diziyle tek çağrı; eski dizi değişmez. */
   onRowsChange: (rows: Row[], change: FormGridChange) => void
   onRowOpen?: undefined
@@ -53,6 +64,8 @@ interface FormGridEditing<Row extends object> extends FormGridBase<Row> {
  */
 interface FormGridShowing<Row extends object> extends FormGridBase<Row> {
   readOnly: true
+  fixedRows?: undefined
+  removeLock?: undefined
   onRowsChange?: undefined
   /**
    * Verilirse satırda aç düğmesi, çift tık ve ⌘↵ satırı açar (satır detayı uygulamanın). Listedeki `onRowOpen` ile aynı

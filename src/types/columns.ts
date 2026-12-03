@@ -45,6 +45,8 @@ export interface OptionDef {
    * iki temada aynı). Verilmezse 'gray'.
    */
   tone?: Tone | { light: string; dark: string } | { fill: string }
+  /** Rozetin noktası yerine bu ikon, tonun renginde (işlem türünün ailesi gibi). */
+  icon?: IconComponent
   description?: string
   /**
    * `ajax`: kaydı tekil tanıtan metin (ürün kodu). Dışarı (kopya, CSV, Excel) etiket yerine bu yazılır, `remote.match`

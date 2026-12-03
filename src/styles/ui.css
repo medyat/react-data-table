@@ -379,6 +379,13 @@
 .dt-menu-item.is-destructive[data-highlighted] .dt-menu-kbd {
   color: var(--dt-on-danger);
 }
+/* Pasif yıkıcı öğe (kilitli satırın Sil'i, R52) öteki pasif öğeler gibi soluk: kırmızı zemin "basılabilir" derdi. */
+.dt-menu-item.is-destructive[data-disabled],
+.dt-menu-item.is-destructive[data-disabled] .dt-menu-icon,
+.dt-menu-item.is-destructive[data-disabled] .dt-menu-kbd {
+  background: transparent;
+  color: var(--dt-text-3);
+}
 /* Alt menü oku: metin "›" menüde seçilmeyecek kadar küçüktü; Swors'un alt menüsündeki gibi 16 px ikon. */
 .dt-menu-caret {
   flex: none;

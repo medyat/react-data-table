@@ -101,14 +101,15 @@
   --dt-tone-fg: var(--dt-c-fg);
   --dt-tone-dot: var(--dt-c-dot);
 }
+/* `--dt-tone-custom-fg`: uygulama yazıyı metin renginde tutmak isterse (renk ikonda ve zeminde kalır). */
 .dt-tone-custom {
-  --dt-tone-fg: var(--dt-tone-light);
+  --dt-tone-fg: var(--dt-tone-custom-fg, var(--dt-tone-light));
   --dt-tone-dot: var(--dt-tone-light);
   --dt-tone-bg: color-mix(in srgb, var(--dt-tone-light) 12%, transparent);
 }
 .dark .dt-tone-custom,
 [data-theme='dark'] .dt-tone-custom {
-  --dt-tone-fg: var(--dt-tone-dark);
+  --dt-tone-fg: var(--dt-tone-custom-fg, var(--dt-tone-dark));
   --dt-tone-dot: var(--dt-tone-dark);
   --dt-tone-bg: color-mix(in srgb, var(--dt-tone-dark) 15%, transparent);
 }
@@ -124,7 +125,8 @@
   max-width: 100%;
   height: var(--dt-badge-h);
   padding: 0 8px;
-  border-radius: var(--dt-radius-pill);
+  /* `--dt-radius-badge`: uygulama rozetinin köşesine eşitlemek için; verilmezse hap. */
+  border-radius: var(--dt-radius-badge, var(--dt-radius-pill));
   background: var(--dt-tone-bg);
   color: var(--dt-tone-fg);
   font-size: var(--dt-ui-fs-xs);

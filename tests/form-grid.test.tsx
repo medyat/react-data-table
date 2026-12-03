@@ -2265,3 +2265,42 @@ it('seçim özeti sütunun en az ondalığına uyar: 4 hane, en az 0 → "3", "3
   // Hücre, Toplam, Ortalama (en az 2 hane), En küçük, En büyük
   expect(values).toEqual(['2', '3', '1,50', '1', '2'])
 })
+
+describe('R52: removeLock', () => {
+  function Locked({ onChange }: { onChange: (rows: Line[]) => void }) {
+    const [rows, setRows] = useState(initial)
+    return (
+      <DataTableProvider locale="tr-TR">
+        <FormGrid
+          label="Satırlar"
+          rows={rows}
+          columns={columns}
+          removeLock={(row) => (row.code === 'B' ? 'Faturalandı' : null)}
+          onRowsChange={(next) => {
+            setRows(next)
+            onChange(next)
+          }}
+        />
+      </DataTableProvider>
+    )
+  }
+
+  it('kilitli satırda Sil pasif ve nedenini yazar; ⌘⌫ silmez, nedeni durum çubuğunda', async () => {
+    const onChange = vi.fn()
+    render(<Locked onChange={onChange} />)
+    await flush()
+    fireEvent.pointerDown(cell(1, 1), { button: 0 })
+    fireEvent.contextMenu(cell(1, 1))
+    await flush()
+    const remove = within(screen.getByRole('menu')).getByRole('menuitem', { name: /sil/i })
+    expect(remove.getAttribute('aria-disabled')).toBe('true')
+    expect(remove.textContent).toContain('Faturalandı')
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await flush()
+    const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? { metaKey: true } : { ctrlKey: true }
+    fireEvent.keyDown(cell(1, 1), { key: 'Backspace', ...mod })
+    await flush()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(document.querySelector('.dt-form-grid .dt-status-notice')?.textContent).toBe('Faturalandı')
+  })
+})

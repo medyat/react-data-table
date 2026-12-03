@@ -99,7 +99,7 @@ export function OptionCell<Row extends object>({
                   {def.type === 'select' && def.display === 'text' ? (
                     <span>{o.label}</span>
                   ) : (
-                    <Badge tone={o.tone} label={o.label} />
+                    <Badge tone={o.tone} label={o.label} icon={o.icon} />
                   )}
                   <kbd className="dt-kbd dt-cell-option-enter" aria-hidden="true">
                     ↵

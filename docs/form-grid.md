@@ -38,6 +38,8 @@ oradaki kodlardır (1a, F3a, G1a…).
   errors={errors}                  // Record<string, string>, anahtar "3.detail.delivery_term" (§6)
   newRow={(rows) => ({ … })}       // boş satıra ilk değer yazılınca öbür hücreler (§5)
   maxRows={12}                     // dolunca boş satır kaybolur (§5)
+  fixedRows                        // satırlar uygulamanın: ekleme, çoğaltma, silme yok (§5, R51)
+  removeLock                       // satırı silinemez yapan neden; Sil pasif, ⌘⌫ nedeni söyler (§5, R52)
   rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
   find                             // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır
@@ -166,6 +168,10 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
   alttan satır ekler.
 - **`maxRows`:** dolunca boş satır kaybolur; sınırı aşan yapıştırma fazla satırı almaz ve kaç satırın alınmadığını
   söyler. `minRows` yok: en az bir satır kuralı sunucunun hatasıdır, alanın altında yazar.
+- **`fixedRows`:** satır listesi uygulamanındır (her vergiye hesap seçilen tablo): boş satır, "Satır ekle", çoğaltma,
+  araya ekleme ve silme yok; alttan taşan yapıştırma satır doğurmaz. Hücreler, satır penceresi ve geri al çalışır (R51).
+- **`removeLock(row)`:** satırı silinemez yapan neden (faturalanmış satır). Seçimde böyle bir satır varsa hiçbiri
+  silinmez: ⋯ › Sil pasif ve nedeni ikinci satırda, ⌘⌫ nedeni durum çubuğunda söyler (R52).
 - **Silme:** ⋯ ve sağ tık menüsünde; seçili satırlar birlikte ("3 satırı sil"); seçim dışındaki satırın ⋯'u yalnız
   o satırı siler. Paketin öğesidir, `rowActions`'ın altında; geri al satırları yerine koyar.
 - **Sıra:** FormGrid'de sürükleme yok. Satır menüsü seçimin üstüne / altına boş satır ekler, çoğaltma seçimin altına

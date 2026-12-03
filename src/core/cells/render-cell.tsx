@@ -231,7 +231,7 @@ function resolveUsers<Row extends object>(
 const optionBadge = (options: OptionDef[], v: unknown) => {
   const opt = findOption(options, v)
   return opt ? (
-    <Badge key={String(v)} tone={opt.tone} label={opt.label} />
+    <Badge key={String(v)} tone={opt.tone} label={opt.label} icon={opt.icon} />
   ) : (
     <Badge key={String(v)} tone="gray" label={String(v)} />
   )

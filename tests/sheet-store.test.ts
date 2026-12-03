@@ -877,3 +877,73 @@ describe("satır penceresinin Tamam'ı", () => {
     expect(rows).toEqual([{ title: 'BENİM ADIM', product: 'P-1' }])
   })
 })
+
+describe('R51: fixedRows', () => {
+  function fixed() {
+    let rows: Line[] = [
+      { code: 'A', qty: 1, unit: 'pcs' },
+      { code: 'B', qty: 2, unit: null },
+    ]
+    const onRowsChange = vi.fn((next: Line[]) => {
+      rows = next
+    })
+    const store = createSheetStore<Line>({ rows, columns, onRowsChange, fixedRows: true })
+    return { store, rows: () => rows, onRowsChange }
+  }
+
+  it('boş satır yok; silme, çoğaltma ve araya ekleme satır sayısını değiştirmez', () => {
+    const { store, onRowsChange } = fixed()
+    expect(store.rowCount()).toBe(2)
+    store.focus({ row: 0, col: 1 })
+    store.removeRows()
+    store.duplicate()
+    store.insertRows('below')
+    expect(onRowsChange).not.toHaveBeenCalled()
+  })
+
+  it('hücre yazılır; alttan taşan yapıştırma satır doğurmaz', () => {
+    const { store, rows } = fixed()
+    store.focus({ row: 1, col: 1 })
+    const { skipped } = store.paste([['5'], ['6'], ['7']], (_def, text) => Number(text))
+    expect(skipped).toBe(2)
+    expect(rows()).toHaveLength(2)
+    expect(rows()[1]!.qty).toBe(5)
+  })
+})
+
+describe('R52: removeLock', () => {
+  function locked() {
+    let rows: Line[] = [
+      { code: 'A', qty: 1, unit: 'pcs' },
+      { code: 'B', qty: 2, unit: null },
+      { code: 'C', qty: 3, unit: null },
+    ]
+    const onRowsChange = vi.fn((next: Line[]) => {
+      rows = next
+    })
+    const store = createSheetStore<Line>({
+      rows,
+      columns,
+      onRowsChange,
+      removeLock: (row) => (row.code === 'B' ? 'Faturalandı' : null),
+    })
+    return { store, rows: () => rows, onRowsChange }
+  }
+
+  it('kilitli satırı içeren seçim silinmez; neden söylenir', () => {
+    const { store, onRowsChange } = locked()
+    store.focus({ row: 0, col: 0 })
+    store.focus({ row: 1, col: 0 }, true)
+    expect(store.removeBlocked()).toBe('Faturalandı')
+    store.removeRows()
+    expect(onRowsChange).not.toHaveBeenCalled()
+  })
+
+  it('kilitsiz satır silinir', () => {
+    const { store, rows } = locked()
+    store.focus({ row: 2, col: 0 })
+    expect(store.removeBlocked()).toBeNull()
+    store.removeRows()
+    expect(rows().map((row) => row.code)).toEqual(['A', 'B'])
+  })
+})
