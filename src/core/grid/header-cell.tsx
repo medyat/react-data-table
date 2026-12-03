@@ -58,7 +58,8 @@ export function HeaderCell<Row extends object>({
   const unit = typeof def.unit === 'string' ? def.unit : undefined
   // D33: açıklama tooltip'te ikinci satır, ekran okuyucuya aria-describedby; düğme metnine girmez.
   const descId = useId()
-  const tip = def.description ? `${columnName(def)}\n${def.description}` : columnName(def)
+  const name = def.shortcut ? `${columnName(def)} · ${def.shortcut}` : columnName(def)
+  const tip = def.description ? `${name}\n${def.description}` : name
   const [menuOpen, setMenuOpen] = useState(false)
   // Filter by this column… ile kapanınca odak ⋯'ya dönmez: açılan çip editörü alır (08 §2 · Popover).
   const toFilter = useRef(false)

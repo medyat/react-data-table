@@ -518,10 +518,12 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       emit()
     },
     /** Esc: seçim aktif hücreye daralır. */
-    collapse() {
-      if (!anchor) return
+    /** Esc: seçimi etkin hücreye daraltır; daraltacak bir şey yoksa false (Esc pencereye kalır, R60). */
+    collapse(): boolean {
+      if (!anchor) return false
       anchor = null
       emit()
+      return true
     },
 
     /** F2 / çift tık (seed yok: mevcut değer) ya da yazarak açılış (seed: yazılan harf). boolean'ın düzenlemesi yok. */

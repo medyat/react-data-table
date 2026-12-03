@@ -440,6 +440,15 @@
 .dt-form-grid[data-foot-stuck] .dt-fg-foot {
   border-radius: 0;
 }
+/* R56: kabı doldurur; boş kalan yer gövdenin, alt çubuk dipte. */
+.dt-form-grid.is-fill {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.dt-form-grid.is-fill .dt-fg-body {
+  flex: 1 0 auto;
+}
 .dt-fg-body {
   overflow: hidden;
   overscroll-behavior-x: none;

@@ -42,6 +42,9 @@ oradaki kodlardır (1a, F3a, G1a…).
   removeLock                       // satırı silinemez yapan neden; Sil pasif, ⌘⌫ nedeni söyler (§5, R52)
   totals={{ qty: '50 adet' }}      // toplam satırı: sütun id → içerik, alt çubuğun üstünde (§4, R54)
   pinned={{ start: [], end: ['qty'] }} // birinci sütundan sonra başa / sona sabit sütunlar (§4, R55)
+  fill                             // kabın yüksekliğini doldurur, alt çubuk dipte (R56)
+  autoFocus                        // açılışta boş satırın ilk hücresi odakta (R57)
+  rowHeight={56}                   // satır yüksekliği px; yoğunluğun yazı ve boşlukları kalır (R58)
   rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
   find                             // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır
@@ -238,7 +241,11 @@ Vue 08'in sheet klavyesi geçerli; farklar:
   tekrarlanır. Kilitli hücre atlanır, tek geri al adımı; yalnız var olan satırlara iner (boş satır doğmaz). Vue'dan
   sapma: "4 hücreyi … ile doldur" etiketi yok, kesik çerçeve yeter. Gösterimde tutamaç yok.
 - F2 hücreyi düzenler; pencere türünde pencereyi açar. Yazmaya başlamak düzenler.
-- Space onay kutusunu çevirir; listeli hücrede (`select`, `ajax`) listeyi açar, F2 gibi.
+- Space onay kutusunu çevirir; listeli hücrede (`select`, `ajax`) listeyi, pencere sütununda pencereyi açar, F2 gibi.
+- Esc düzenlemeyi iptal eder ya da seçimi daraltır; yapacak bir şey yoksa olayı tüketmez, pencere kapanabilir. ⌘S açık
+  hücreyi onaylar, kaydetmek uygulamanın (R60).
+- Sütun kısayolu (`shortcut: 'F3'`, R59): satırın hangi hücresinde olunursa olunsun o sütunu düzenler; pencere kapanınca
+  odak gelinen hücreye döner. Başlığın tooltip'inde yazar. F2, F5, F8, F11, F12 olamaz.
 - ⌘↵ (Windows Ctrl+Enter) aktif satırın satır penceresini açar; boş satırda yeni satır penceresi.
 - Enter düzenlemede onaylayıp alt hücreye iner, düzenleme yokken yalnız alt hücreye geçer.
 - `select`, `ajax` ve `date` editöründe liste / takvim açıkken Enter önce ona gider; listeden ya da takvimden seçmek

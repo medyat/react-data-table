@@ -1,6 +1,7 @@
 // Tek tooltip, delegasyonla (02 · Tooltip 400 ms): kesilmiş hücre metni ve `data-dt-tip` taşıyan öğeler.
 // Hücre başına Base UI Tooltip örneği 500 satırda ağır olurdu; kökte tek dinleyici + tek DOM düğümü.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { fixedOrigin } from './fixed-origin'
 
 const DELAY = 400
 /** Tooltip ile pencere kenarı arasında kalan en az boşluk. */
@@ -42,7 +43,10 @@ export function DelegatedTooltip({ root }: { root: RefObject<HTMLElement | null>
     if (!el || !tip) return
     const right = document.documentElement.clientWidth - EDGE - el.offsetWidth
     const left = Math.max(EDGE, Math.min(tip.left - el.offsetWidth / 2, right))
-    el.style.left = `${left}px`
+    // Dialog içinde referans kutusu pencere değil Dialog'dur: ekran koordinatından onun köşesi çıkar.
+    const origin = fixedOrigin(el)
+    el.style.left = `${left - origin.x}px`
+    el.style.top = `${tip.top - origin.y}px`
     // Ok kutunun ortasında değil, öğenin (ya da imlecin) hizasında: kutu kenara yaslanınca da doğru yeri gösterir.
     const arrow = Math.max(ARROW_EDGE, Math.min(tip.left - left, el.offsetWidth - ARROW_EDGE))
     el.style.setProperty('--dt-tip-arrow-x', `${arrow}px`)
@@ -103,7 +107,7 @@ export function DelegatedTooltip({ root }: { root: RefObject<HTMLElement | null>
   if (!tip) return null
   // position: fixed; kökün içinde kalır, yoğunluk ve font token'larını oradan alır.
   return (
-    <div ref={ref} className="dt-tip" role="tooltip" style={{ top: tip.top }}>
+    <div ref={ref} className="dt-tip" role="tooltip">
       {/* Satır sınırı içteki kutuda: dıştaki kırpsaydı ok da kesilirdi. */}
       <div className="dt-tip-body">
         {tip.text.split('\n').map((line, i) => (

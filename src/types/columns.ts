@@ -235,6 +235,12 @@ export interface BaseColumn<Row, V = unknown> {
    */
   lockedHint?: string | ((row: Row, ctx: { isNew: boolean }) => string | null | undefined)
   /**
+   * Sütun kısayolu (R59), FormGrid'de: satırın hangi hücresinde olunursa olunsun bu satırın bu sütununu düzenler;
+   * pencere sütununda pencere açılır ve kapanınca odak gelinen hücreye döner, öbür sütunda imleç geçer ve düzenleme
+   * başlar. "F3", "Alt+L" gibi; F2, F5, F8, F11, F12 olamaz. Başlığın tooltip'inde yazar.
+   */
+  shortcut?: string
+  /**
    * Başlıkta yıldız. İstemcide hata üretmez: zorunluluğu sunucu söyler. Fonksiyon satıra göre zorunlu kılar
    * (çıkış konumu yalnız stok takipli satırda): başlık yıldız taşımaz, hücre `aria-required` taşır.
    */

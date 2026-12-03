@@ -1,6 +1,7 @@
 // Hata / uyarı balonu (06 §5): ızgaranın kökünde tek düğüm, `position: fixed`. Hücrenin içindeyken gövde kabı (yatay
 // kaydırma için `overflow: hidden`) onu ilk ve son satırda kırpıyordu.
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { fixedOrigin } from '../core/grid/fixed-origin'
 import type { Issue } from '../core/sheet/validate'
 
 const GAP = 6
@@ -34,7 +35,9 @@ export function CellTip({
       if (!cell || !el) return
       const r = cell.getBoundingClientRect()
       const above = r.top - GAP - el.offsetHeight
-      setPlace({ left: r.left, top: above >= EDGE ? above : r.bottom + GAP })
+      // Dialog içinde referans kutusu Dialog'dur (fixed-origin.ts).
+      const origin = fixedOrigin(el)
+      setPlace({ left: r.left - origin.x, top: (above >= EDGE ? above : r.bottom + GAP) - origin.y })
     }
     update()
     window.addEventListener('scroll', update, true)

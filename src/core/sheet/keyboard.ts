@@ -144,8 +144,7 @@ export function applyIntent<Row extends object>(
       store.cancel()
       return true
     case 'collapse':
-      store.collapse()
-      return true
+      return store.collapse()
     case 'toggle':
       store.toggle()
       return true

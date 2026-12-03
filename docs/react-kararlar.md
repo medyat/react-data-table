@@ -818,3 +818,44 @@ eklenmez.
 - Birinci sütun her zaman solda sabittir (form-grid.md §4); `pinned.start` ondan sonrakileri ekler.
 - Vue'da karşılığı yok.
 
+## R56 · FormGrid kabı doldurur: `fill`
+
+- Swors'un lot penceresi ekran boyunda: iki lotluk tablo pencerenin ortasında bitmemeli, çerçeve dibe inmeli, toplam
+  satırı ve alt çubuk dipte durmalı. Başlık ve alt çubuk kaydırılan kapta zaten yapışık; eksik olan yalnız yükseklik.
+- `fill` kökü sütun flex yapar (`min-height: 100%`), gövde kalan yeri alır. Kabın yüksekliği uygulamanındır.
+- Vue'da karşılığı yok.
+
+## R57 · FormGrid açılışta odak: `autoFocus`
+
+- Swors'un lot / seri penceresi açılır açılmaz barkod okuyucu yazabilmeli: boş satırın ilk hücresi aktif ve odakta,
+  okutulan kod hücreye yazılır, Enter alttaki yeni satıra iner. `fixedRows`'ta boş satır yok, ilk satır odaklanır.
+- Yalnız açılışta çalışır; satırlar sonradan değişince odak taşınmaz.
+- Tooltip ve hücre balonu `position: fixed`; `transform` ya da `container-type` taşıyan bir ata (uygulamanın Dialog'u)
+  referans kutusu olunca kayıyordu. Yerleşirken referans kutusunun köşesi ölçülüp çıkarılır (`fixed-origin.ts`).
+- Vue'da karşılığı yok.
+
+## R58 · FormGrid satır yüksekliği px: `rowHeight`
+
+- Yoğunluğun üç adımı (sıkışık, standart, rahat) her belgeye uymuyor; Swors belge satırında satır boyunu sayıyla
+  vermek istiyor. `rowHeight: number` `--dt-row-h`'yi ezer; yazı boyu ve hücre boşluğu yoğunluktan gelmeye devam eder.
+  Gösterimde `'auto'` da kalır.
+- Pencere sütununda Space pencereyi açar: liste hücresinde listeyi açtığı gibi.
+- Vue'da karşılığı yok.
+
+## R59 · Sütun kısayolu: `shortcut`
+
+- Swors'un belge satırında imleç Ürün'deyken F3 lot penceresini açar; kullanıcı Lot / seri hücresine gitmez, pencere
+  kapanınca Ürün'e döner. Satır içi sütunda imleç o hücreye geçer ve düzenleme başlar (Excel'deki ad kısayolu gibi).
+- Biçim "F3", "Alt+L", "Ctrl+Shift+K". Harf ve rakam fiziksel tuştan okunur: Mac'te ⌥L "¬" yazar. F2 ve F8 paketin,
+  F5, F11 ve F12 tarayıcının; bunlar verilirse kısayol çalışmaz ve geliştirmede konsola uyarı düşer.
+- Kısayol başlığın tooltip'inde görünür ("Lot / seri · F3"): ayrı bir kısayol listesi yok.
+- Vue'da karşılığı yok.
+
+## R60 · Pencerede Esc ve ⌘S
+
+- Izgara bir pencerenin (Dialog) içindeyse Esc ve ⌘S iki yere aittir. Izgara Esc'i yalnız kullandığında tüketir
+  (`preventDefault`): düzenlemeyi iptal ederken ya da seçimi daraltırken. Tek hücre seçiliyken Esc uygulamaya kalır
+  ve pencere kapanabilir. Pencerenin tüketilen Esc'e uyması uygulamanın işi; Base UI buna bakmaz.
+- ⌘S açık hücreyi onaylar ve olayı kabarmaya bırakır: kaydetmek uygulamanındır, yazılan değer kaybolmaz.
+- Vue'da karşılığı yok.
+

@@ -47,6 +47,16 @@ interface FormGridBase<Row extends object> {
    * uygulama verir (lot penceresinde Stokta ve Alınacak sağda).
    */
   pinned?: { start: string[]; end: string[] }
+  /**
+   * Kabın yüksekliğini doldurur (R56): çerçeve kısa listede de kabın dibine iner, alt çubuk dipte durur; satırlar
+   * kaydırılan kabın içinde akar. Kap yüksekliği belli olmalı (pencere, Dialog). Örnek: lot penceresi.
+   */
+  fill?: boolean
+  /**
+   * Açılışta boş satırın ilk hücresi aktif ve odakta (R57; `fixedRows`'ta ilk satır): barkod okuyucu pencere açılır
+   * açılmaz yazar. Örnek: lot / seri penceresi.
+   */
+  autoFocus?: boolean
 }
 
 /** Düzenlenen satırlar. */
@@ -66,7 +76,8 @@ interface FormGridEditing<Row extends object> extends FormGridBase<Row> {
   /** Her düzenleme, geri al ve yinele yeni diziyle tek çağrı; eski dizi değişmez. */
   onRowsChange: (rows: Row[], change: FormGridChange) => void
   onRowOpen?: undefined
-  rowHeight?: undefined
+  /** Satır yüksekliği px (R58); yoğunluğun yazı boyu ve boşlukları kalır, yalnız satır boyu değişir. */
+  rowHeight?: number
 }
 
 /**
@@ -83,8 +94,11 @@ interface FormGridShowing<Row extends object> extends FormGridBase<Row> {
    * biçim; ızgarada link olmadığı için `href` yok.
    */
   onRowOpen?: (open: { row: Row; event: MouseEvent | KeyboardEvent }) => void
-  /** `auto`: satır içeriği kadar uzar (çok satırlı hücre); varsayılan yoğunluğun sabit yüksekliği. */
-  rowHeight?: 'auto'
+  /**
+   * `auto`: satır içeriği kadar uzar (çok satırlı hücre); sayı: satır yüksekliği px (R58); varsayılan yoğunluğun sabit
+   * yüksekliği.
+   */
+  rowHeight?: 'auto' | number
 }
 
 export type FormGridProps<Row extends object> = FormGridEditing<Row> | FormGridShowing<Row>

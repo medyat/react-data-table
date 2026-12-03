@@ -13,6 +13,7 @@ import {
   WarningCircleIcon,
 } from '@phosphor-icons/react'
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -39,6 +40,7 @@ import { pinClasses, pinStyle } from '../core/grid/pin'
 import { withFill } from '../core/grid/row'
 import { alignOf } from '../core/cells/specs'
 import { DelegatedTooltip } from '../core/grid/tooltip'
+import { isReservedShortcut, matchesShortcut } from '../core/sheet/shortcut'
 import { mac, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
 import { isCoarsePointer } from '../core/interaction/coarse-pointer'
@@ -113,6 +115,8 @@ export function SheetGrid<Row extends object>({
   rowMark,
   removeLabel,
   pinned,
+  fill,
+  autoFocus,
 }: FormGridProps<Row> & SheetGridExtras<Row>) {
   const ctx = useDataTableContext()
   // Paketin kendi hücre aksiyonları uygulamanınkilerden önce gelir.
@@ -362,8 +366,12 @@ export function SheetGrid<Row extends object>({
     return true
   }
   const Win = windowAt ? shown[windowAt.col]?.def.editor?.window : undefined
+  // R59: kısayolla açılan pencere kapanınca odak gelinen hücreye döner (Ürün'de F3 → lotlar → Ürün).
+  const returnTo = useRef<CellPos | null>(null)
   const closeWindow = () => {
     setWindowAt(null)
+    if (returnTo.current) store.focus(returnTo.current)
+    returnTo.current = null
     focusActive()
   }
   const focusActive = () =>
@@ -371,6 +379,24 @@ export function SheetGrid<Row extends object>({
       const a = store.active()
       if (a) root.current?.querySelector<HTMLElement>(`.dt-cell[data-row="${a.row}"][data-col="${a.col}"]`)?.focus()
     })
+
+  // R59: ayrılmış tuş verilen kısayol hiç çalışmaz; geliştirirken söylenir.
+  useEffect(() => {
+    for (const c of shown)
+      if (c.def.shortcut && isReservedShortcut(c.def.shortcut))
+        console.warn(
+          `[react-data-table] "${c.def.id}" sütununun kısayolu ${c.def.shortcut} ayrılmış bir tuş; çalışmaz.`,
+        )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // R57: yalnız açılışta; sonraki satır değişiklikleri odağı taşımaz.
+  useEffect(() => {
+    if (!autoFocus || readOnly) return
+    store.focus({ row: fixedRows ? 0 : store.rows().length, col: 0 })
+    focusActive()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // F8 / ⇧F8 ve alt çubuktaki "hata — git": sıradaki hatalı hücre aktif olur, odak onu izler (kaydırarak).
   const goToError = (dir: 1 | -1) => {
@@ -557,6 +583,11 @@ export function SheetGrid<Row extends object>({
 
   const onKeyDown = (e: KeyboardEvent) => {
     setNotice(null)
+    // R60: ⌘S açık hücreyi onaylar; olay kabarır, kaydetmek uygulamanın.
+    if ((mac ? e.metaKey : e.ctrlKey) && e.key.toLowerCase() === 's' && store.editing()) {
+      store.commit()
+      return
+    }
     if (
       findable &&
       (mac ? e.metaKey : e.ctrlKey) &&
@@ -570,6 +601,22 @@ export function SheetGrid<Row extends object>({
     }
     // Yalnız hücrenin kendisinde: ⋯ düğmesi ve başlık kendi tuşlarını kullanır.
     if (!posOf(e.target) && !store.editing()) return
+    // R59: sütun kısayolu, düzenleme yokken; satırın o sütununu düzenler.
+    const active = store.active()
+    const hot =
+      !store.editing() && active ? shown.findIndex((c) => c.def.shortcut && matchesShortcut(e, c.def.shortcut)) : -1
+    if (active && hot >= 0) {
+      e.preventDefault()
+      const pos = { row: active.row, col: hot }
+      if (shown[hot]!.def.editor?.window) {
+        if (openWindow(pos)) returnTo.current = active
+        return
+      }
+      store.focus(pos)
+      if (store.canEdit(pos.row, pos.col)) store.startEdit()
+      focusActive()
+      return
+    }
     const ed = store.editing()
     // Açık liste / takvim Enter'ı önce kendisi kullanır; Tab her zaman onaylar. Hücre listesinde (combobox) Esc
     // düzenlemeyi iptal eder (form-grid.md §8); takvim kullanıcının açtığı katmandır, Esc önce onu kapatır.
@@ -595,7 +642,8 @@ export function SheetGrid<Row extends object>({
       setRowAt(store.active()?.row ?? 0)
       return
     }
-    if (intent.type === 'edit' && store.active() && openWindow(store.active()!)) {
+    // Space listeyi açtığı gibi pencereyi de açar.
+    if ((intent.type === 'edit' || intent.type === 'toggle') && store.active() && openWindow(store.active()!)) {
       e.preventDefault()
       return
     }
@@ -717,62 +765,209 @@ export function SheetGrid<Row extends object>({
     readOnly && 'is-readonly',
     rowHeight === 'auto' && 'is-auto-height',
     !frame && 'is-frameless',
+    fill && 'is-fill',
   ]
   return (
-    <div
-      ref={root}
-      style={{ '--dt-fg-head-h': `${metrics.head}px`, '--dt-fg-foot-h': `${metrics.foot}px` } as CSSProperties}
-      className={cls.filter(Boolean).join(' ')}
-      role="grid"
-      aria-label={label}
-      aria-rowcount={count + (totals ? 2 : 1)}
-      aria-colcount={shown.length + (menuW ? 2 : 1)}
-      aria-readonly={readOnly || undefined}
-      data-density={density}
-      onPointerDown={onPointerDown}
-      onPointerOver={onPointerOver}
-      onKeyDown={onKeyDown}
-      onDoubleClick={onDoubleClick}
-      onCopy={(e) => onCopy(e)}
-      onCut={readOnly ? undefined : (e) => onCopy(e, true)}
-      onPaste={readOnly ? undefined : onPaste}
-      onClick={onClick}
-    >
-      <FindBar find={find} store={store} i18n={ctx.i18n} />
-      <div ref={head} className="dt-fg-head">
-        <div className="dt-head" role="row" aria-rowindex={1} style={headStyle(layout)}>
-          <div className="dt-head-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="columnheader">
-            #
+    <>
+      <div
+        ref={root}
+        style={
+          {
+            '--dt-fg-head-h': `${metrics.head}px`,
+            '--dt-fg-foot-h': `${metrics.foot}px`,
+            // R58: yoğunluğun satır boyunu ezer; sanal satırlar boyu bu değişkenden okur.
+            ...(typeof rowHeight === 'number' && { '--dt-row-h': `${rowHeight}px` }),
+          } as CSSProperties
+        }
+        className={cls.filter(Boolean).join(' ')}
+        role="grid"
+        aria-label={label}
+        aria-rowcount={count + (totals ? 2 : 1)}
+        aria-colcount={shown.length + (menuW ? 2 : 1)}
+        aria-readonly={readOnly || undefined}
+        data-density={density}
+        onPointerDown={onPointerDown}
+        onPointerOver={onPointerOver}
+        onKeyDown={onKeyDown}
+        onDoubleClick={onDoubleClick}
+        onCopy={(e) => onCopy(e)}
+        onCut={readOnly ? undefined : (e) => onCopy(e, true)}
+        onPaste={readOnly ? undefined : onPaste}
+        onClick={onClick}
+      >
+        <FindBar find={find} store={store} i18n={ctx.i18n} />
+        <div ref={head} className="dt-fg-head">
+          <div className="dt-head" role="row" aria-rowindex={1} style={headStyle(layout)}>
+            <div className="dt-head-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="columnheader">
+              #
+            </div>
+            <HeaderGroups layout={layout} lead={1} />
+            {withFill(shown, (col) => (
+              <HeaderCell key={col.id} column={col} layout={layout} onMoved={() => {}} menu={false} />
+            ))}
+            {menuW && (
+              <div
+                className="dt-head-cell dt-cell-menu is-pinned-end is-pin-edge"
+                style={{ right: 0 }}
+                role="columnheader"
+              />
+            )}
           </div>
-          <HeaderGroups layout={layout} lead={1} />
-          {withFill(shown, (col) => (
-            <HeaderCell key={col.id} column={col} layout={layout} onMoved={() => {}} menu={false} />
-          ))}
-          {menuW && (
+        </div>
+        {rowAt !== null && (
+          <RowDialog
+            store={store}
+            defs={defs}
+            index={rowAt}
+            labels={labels}
+            issues={(i) => issues.cells.get(i)}
+            onIndex={setRowAt}
+            onClose={() => {
+              const col = store.active()?.col ?? 0
+              store.focus({ row: Math.min(rowAt, store.rows().length), col })
+              setRowAt(null)
+              focusActive()
+            }}
+          />
+        )}
+        {actionMenu && store.rows()[actionMenu.pos.row] && (
+          <CellActionMenu
+            actions={shown[actionMenu.pos.col]!.def.actions!}
+            row={store.rows()[actionMenu.pos.row]!}
+            anchor={actionMenu.anchor}
+            setValue={(v) => store.set(actionMenu.pos, v)}
+            onClose={() => {
+              setActionMenu(null)
+              actionMenu.anchor.focus({ preventScroll: true })
+            }}
+          />
+        )}
+        <GridContextMenu
+          i18n={ctx.i18n}
+          commands={{
+            copy: () => void menuCopy(),
+            // Gösterimde yalnız kopya ve seçim.
+            ...(!readOnly && {
+              cut: () => void menuCopy(true),
+              paste: () => void menuPaste(),
+              fill: () => store.fill(),
+              clear: () => store.clear(),
+            }),
+            selectRow: () => store.selectRow(),
+            selectColumn: () => store.selectColumn(),
+            selectAll: () => store.selectAll(),
+            info: () => {
+              const r = store.range()
+              let cells = 0
+              let locked = 0
+              if (r)
+                for (let i = r.top; i <= r.bottom; i++)
+                  for (let c = r.left; c <= r.right; c++) {
+                    cells++
+                    // Gösterimde her hücre okunur: "atlanır" diyecek yazma komutu yok.
+                    if (!readOnly && !store.canEdit(i, c)) locked++
+                  }
+              return {
+                cells,
+                locked,
+                single: !!r && r.top === r.bottom,
+                row: store.rows()[store.active()?.row ?? -1],
+                rowActions: rowActionsFor(),
+              }
+            },
+            onClose: focusActive,
+          }}
+          trigger={
             <div
-              className="dt-head-cell dt-cell-menu is-pinned-end is-pin-edge"
-              style={{ right: 0 }}
-              role="columnheader"
-            />
+              ref={body}
+              className="dt-fg-body"
+              onMouseOver={(e) => onCellHover(e.target)}
+              onMouseLeave={(e) => {
+                // Öneri düğmeli balona geçen fare balonu kapatmaz.
+                if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.dt-cell-tip'))) setHovered(null)
+              }}
+              onContextMenu={(e) => {
+                const pos = posOf(e.target)
+                if (pos && !store.editing()) focusFor(pos)
+              }}
+            >
+              <div className="dt-body" role="rowgroup" style={{ height: virtual.total }}>
+                {virtual.items.map((item) => rowEl(item.index, item.start))}
+              </div>
+            </div>
+          }
+        />
+        <div className="dt-fg-foot">
+          {totals && (
+            <div ref={total} className="dt-fg-total">
+              <div className="dt-row" role="row" aria-rowindex={count + 2}>
+                <div className="dt-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="rowheader" />
+                {withFill(shown, (col) => (
+                  <div
+                    key={col.id}
+                    className={['dt-cell', `is-${alignOf(col.def)}`, ...pinClasses(col)].join(' ')}
+                    style={pinStyle(col)}
+                    role="gridcell"
+                  >
+                    {totals[col.id]}
+                  </div>
+                ))}
+                {menuW && <div className="dt-cell dt-cell-menu is-pinned-end is-pin-edge" style={{ right: 0 }} />}
+              </div>
+            </div>
+          )}
+          <ScrollBar metrics={hs.metrics} onScroll={hs.scrollTo} />
+          <div className="dt-status" role="status" aria-label={ctx.i18n.t('sheet.statusAria')}>
+            {issues.errorRows > 0 && (
+              <button
+                type="button"
+                className="dt-status-errors"
+                onClick={() => {
+                  goToError(1)
+                  if (phone) setRowAt(store.active()?.row ?? 0)
+                }}
+              >
+                <span className="dt-mark is-error" aria-hidden="true" />
+                {ctx.i18n.t('sheet.errorsGoTo', { count: issues.errorRows })}
+              </button>
+            )}
+            {notice && <span className="dt-status-notice">{notice}</span>}
+            <SelectionSummary store={store} columns={defs} fmt={env.fmt} i18n={ctx.i18n} />
+          </div>
+          {phone && !fixedRows && (
+            <div className="dt-fg-add">
+              <button
+                type="button"
+                className="dt-btn"
+                disabled={maxRows !== undefined && rows.length >= maxRows}
+                onClick={() => setRowAt(rows.length)}
+              >
+                <PlusIcon size={16} aria-hidden="true" />
+                {ctx.i18n.t('sheet.addRow')}
+              </button>
+            </div>
           )}
         </div>
+        <DelegatedTooltip root={root} />
+        {tipAt && tipIssue && !(tipEditing?.row === tipAt.row && tipEditing.col === tipAt.col) && (
+          <CellTip
+            body={body}
+            row={tipAt.row}
+            col={tipAt.col}
+            issue={tipIssue}
+            suggest={
+              tipIssue.suggest && store.canEdit(tipAt.row, tipAt.col)
+                ? {
+                    label: ctx.i18n.t('sheet.useOption', { option: tipIssue.suggest.label }),
+                    apply: () => store.set(tipAt, tipIssue.suggest!.value),
+                  }
+                : undefined
+            }
+            onLeave={() => setHovered(null)}
+          />
+        )}
       </div>
-      {rowAt !== null && (
-        <RowDialog
-          store={store}
-          defs={defs}
-          index={rowAt}
-          labels={labels}
-          issues={(i) => issues.cells.get(i)}
-          onIndex={setRowAt}
-          onClose={() => {
-            const col = store.active()?.col ?? 0
-            store.focus({ row: Math.min(rowAt, store.rows().length), col })
-            setRowAt(null)
-            focusActive()
-          }}
-        />
-      )}
+      {/* Kökün dışında: portaldaki olaylar React ağacında kabarır; içindeki ızgaraya tık ve tuş bu ızgaraya ulaşmamalı. */}
       {windowAt && Win && store.rows()[windowAt.row] && (
         <Win
           row={store.rows()[windowAt.row]!}
@@ -784,142 +979,6 @@ export function SheetGrid<Row extends object>({
           onCancel={closeWindow}
         />
       )}
-      {actionMenu && store.rows()[actionMenu.pos.row] && (
-        <CellActionMenu
-          actions={shown[actionMenu.pos.col]!.def.actions!}
-          row={store.rows()[actionMenu.pos.row]!}
-          anchor={actionMenu.anchor}
-          setValue={(v) => store.set(actionMenu.pos, v)}
-          onClose={() => {
-            setActionMenu(null)
-            actionMenu.anchor.focus({ preventScroll: true })
-          }}
-        />
-      )}
-      <GridContextMenu
-        i18n={ctx.i18n}
-        commands={{
-          copy: () => void menuCopy(),
-          // Gösterimde yalnız kopya ve seçim.
-          ...(!readOnly && {
-            cut: () => void menuCopy(true),
-            paste: () => void menuPaste(),
-            fill: () => store.fill(),
-            clear: () => store.clear(),
-          }),
-          selectRow: () => store.selectRow(),
-          selectColumn: () => store.selectColumn(),
-          selectAll: () => store.selectAll(),
-          info: () => {
-            const r = store.range()
-            let cells = 0
-            let locked = 0
-            if (r)
-              for (let i = r.top; i <= r.bottom; i++)
-                for (let c = r.left; c <= r.right; c++) {
-                  cells++
-                  // Gösterimde her hücre okunur: "atlanır" diyecek yazma komutu yok.
-                  if (!readOnly && !store.canEdit(i, c)) locked++
-                }
-            return {
-              cells,
-              locked,
-              single: !!r && r.top === r.bottom,
-              row: store.rows()[store.active()?.row ?? -1],
-              rowActions: rowActionsFor(),
-            }
-          },
-          onClose: focusActive,
-        }}
-        trigger={
-          <div
-            ref={body}
-            className="dt-fg-body"
-            onMouseOver={(e) => onCellHover(e.target)}
-            onMouseLeave={(e) => {
-              // Öneri düğmeli balona geçen fare balonu kapatmaz.
-              if (!(e.relatedTarget instanceof Element && e.relatedTarget.closest('.dt-cell-tip'))) setHovered(null)
-            }}
-            onContextMenu={(e) => {
-              const pos = posOf(e.target)
-              if (pos && !store.editing()) focusFor(pos)
-            }}
-          >
-            <div className="dt-body" role="rowgroup" style={{ height: virtual.total }}>
-              {virtual.items.map((item) => rowEl(item.index, item.start))}
-            </div>
-          </div>
-        }
-      />
-      <div className="dt-fg-foot">
-        {totals && (
-          <div ref={total} className="dt-fg-total">
-            <div className="dt-row" role="row" aria-rowindex={count + 2}>
-              <div className="dt-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="rowheader" />
-              {withFill(shown, (col) => (
-                <div
-                  key={col.id}
-                  className={['dt-cell', `is-${alignOf(col.def)}`, ...pinClasses(col)].join(' ')}
-                  style={pinStyle(col)}
-                  role="gridcell"
-                >
-                  {totals[col.id]}
-                </div>
-              ))}
-              {menuW && <div className="dt-cell dt-cell-menu is-pinned-end is-pin-edge" style={{ right: 0 }} />}
-            </div>
-          </div>
-        )}
-        <ScrollBar metrics={hs.metrics} onScroll={hs.scrollTo} />
-        <div className="dt-status" role="status" aria-label={ctx.i18n.t('sheet.statusAria')}>
-          {issues.errorRows > 0 && (
-            <button
-              type="button"
-              className="dt-status-errors"
-              onClick={() => {
-                goToError(1)
-                if (phone) setRowAt(store.active()?.row ?? 0)
-              }}
-            >
-              <span className="dt-mark is-error" aria-hidden="true" />
-              {ctx.i18n.t('sheet.errorsGoTo', { count: issues.errorRows })}
-            </button>
-          )}
-          {notice && <span className="dt-status-notice">{notice}</span>}
-          <SelectionSummary store={store} columns={defs} fmt={env.fmt} i18n={ctx.i18n} />
-        </div>
-        {phone && !fixedRows && (
-          <div className="dt-fg-add">
-            <button
-              type="button"
-              className="dt-btn"
-              disabled={maxRows !== undefined && rows.length >= maxRows}
-              onClick={() => setRowAt(rows.length)}
-            >
-              <PlusIcon size={16} aria-hidden="true" />
-              {ctx.i18n.t('sheet.addRow')}
-            </button>
-          </div>
-        )}
-      </div>
-      <DelegatedTooltip root={root} />
-      {tipAt && tipIssue && !(tipEditing?.row === tipAt.row && tipEditing.col === tipAt.col) && (
-        <CellTip
-          body={body}
-          row={tipAt.row}
-          col={tipAt.col}
-          issue={tipIssue}
-          suggest={
-            tipIssue.suggest && store.canEdit(tipAt.row, tipAt.col)
-              ? {
-                  label: ctx.i18n.t('sheet.useOption', { option: tipIssue.suggest.label }),
-                  apply: () => store.set(tipAt, tipIssue.suggest!.value),
-                }
-              : undefined
-          }
-          onLeave={() => setHovered(null)}
-        />
-      )}
-    </div>
+    </>
   )
 }

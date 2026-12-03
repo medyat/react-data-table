@@ -3,6 +3,7 @@ import { Dialog } from '@base-ui/react/dialog'
 import { TrashIcon } from '@phosphor-icons/react'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DataTableProvider } from '../src/core/provider'
 import { FormGrid } from '../src/form-grid/form-grid'
@@ -980,6 +981,16 @@ describe('pencere düzenleyici (§7)', () => {
     )
   }
 
+  it('Space pencereyi açar, liste hücresindeki gibi', async () => {
+    render(<Harness onChange={() => {}} />)
+    await flush()
+    fireEvent.pointerDown(cell(1, 1), { button: 0 })
+    cell(1, 1).focus()
+    fireEvent.keyDown(cell(1, 1), { key: ' ' })
+    await flush()
+    expect(screen.getByRole('dialog', { name: 'Lotlar' })).toBeTruthy()
+  })
+
   it('F2 pencereyi satır ve değerle açar; onApply yazar, pencere kapanır, geri alınır', async () => {
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
@@ -1262,6 +1273,12 @@ describe('satır penceresi (§7)', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
+      // Balon referans kutusu pencere olan fixed öğe: yazılan yerinde durur (köşe 0, 0).
+      if (this.classList.contains('dt-cell-tip')) {
+        const x = parseFloat(this.style.left) || 0
+        const y = parseFloat(this.style.top) || 0
+        return { top: y, bottom: y, left: x, right: x, width: 0, height: 0, x, y, toJSON() {} }
+      }
       const top = 20 + Number(this.dataset.row ?? 0) * 42
       return { top, bottom: top + 42, left: 30, right: 130, width: 100, height: 42, x: 30, y: top, toJSON() {} }
     })
@@ -2368,5 +2385,171 @@ describe('Sabit sütunlar (R55)', () => {
     expect(head.find((c) => c.textContent?.startsWith('Miktar'))!.classList.contains('is-pinned-end')).toBe(true)
     const total = [...document.querySelectorAll<HTMLElement>('.dt-fg-total [role="gridcell"]')]
     expect(total.find((c) => c.textContent === '3')!.classList.contains('is-pinned-end')).toBe(true)
+  })
+})
+
+describe('Kabı doldurur (R56)', () => {
+  it('fill kökü is-fill yapar; verilmezse yok', async () => {
+    const { rerender } = render(
+      <FormGrid label="Satırlar" rows={initial} columns={columns} fill onRowsChange={() => {}} />,
+    )
+    await flush()
+    expect(document.querySelector('.dt-form-grid')!.classList.contains('is-fill')).toBe(true)
+    rerender(<FormGrid label="Satırlar" rows={initial} columns={columns} onRowsChange={() => {}} />)
+    await flush()
+    expect(document.querySelector('.dt-form-grid')!.classList.contains('is-fill')).toBe(false)
+  })
+})
+
+describe('Pencerede ikinci ızgara', () => {
+  type Lot = { code: string | null }
+  type L = { code: string | null; lots: Lot[] | null }
+  // Uygulamanın lot penceresi gibi: portalda kendi FormGrid'i.
+  function LotWindow() {
+    const [lots, setLots] = useState<Lot[]>([{ code: 'L1' }])
+    return createPortal(
+      <div role="dialog" aria-label="Lotlar">
+        <FormGrid
+          label="Lotlar"
+          rows={lots}
+          columns={[{ id: 'code', header: 'Lot', type: 'string' }]}
+          onRowsChange={setLots}
+        />
+      </div>,
+      document.body,
+    )
+  }
+  const cols: Array<ColumnDef<L>> = [
+    { id: 'code', header: 'Ürün', type: 'string' },
+    { id: 'lots', header: 'Lot / seri', type: 'array', editor: { window: LotWindow } },
+  ]
+
+  it('penceredeki ızgaraya tık ve tuş dıştaki ızgaranın seçimini değiştirmez', async () => {
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid
+          label="Satırlar"
+          rows={[
+            { code: 'A', lots: null },
+            { code: 'B', lots: null },
+          ]}
+          columns={cols}
+          onRowsChange={() => {}}
+        />
+      </DataTableProvider>,
+    )
+    await flush()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.keyDown(cell(0, 1), { key: 'F2' })
+    await flush()
+    const dialog = screen.getByRole('dialog', { name: 'Lotlar' })
+    const inner = (row: number, col: number) =>
+      dialog.querySelector<HTMLElement>(`.dt-cell[data-row="${row}"][data-col="${col}"]`)!
+
+    fireEvent.pointerDown(inner(1, 0), { button: 0 })
+    fireEvent.keyDown(inner(1, 0), { key: 'ArrowUp' })
+    await flush()
+
+    const outer = document.querySelector<HTMLElement>('.dt-form-grid')!
+    expect(outer.querySelector('.dt-cell.is-active')).toBe(cell(0, 1))
+    expect(inner(0, 0).classList.contains('is-active')).toBe(true)
+  })
+})
+
+describe('Açılışta odak (R57)', () => {
+  it('autoFocus boş satırın ilk hücresini aktif yapar ve odaklar', async () => {
+    render(<FormGrid label="Satırlar" rows={initial} columns={columns} autoFocus onRowsChange={() => {}} />)
+    await flush()
+    await waitFor(() => expect(document.activeElement).toBe(cell(initial.length, 0)))
+    expect(cell(initial.length, 0).classList.contains('is-active')).toBe(true)
+  })
+
+  it('fixedRows ilk satıra odaklanır', async () => {
+    render(<FormGrid label="Satırlar" rows={initial} columns={columns} fixedRows autoFocus onRowsChange={() => {}} />)
+    await flush()
+    await waitFor(() => expect(document.activeElement).toBe(cell(0, 0)))
+  })
+})
+
+describe('Satır yüksekliği px (R58)', () => {
+  it('rowHeight sayıyla satır yüksekliğini yazar', async () => {
+    render(<FormGrid label="Satırlar" rows={initial} columns={columns} rowHeight={60} onRowsChange={() => {}} />)
+    await flush()
+    expect(document.querySelector<HTMLElement>('.dt-form-grid')!.style.getPropertyValue('--dt-row-h')).toBe('60px')
+  })
+})
+
+describe('Sütun kısayolu (R59)', () => {
+  type L = { code: string | null; lots: string | null }
+  function LotWindow({ onApply }: { onApply: (v: unknown) => void }) {
+    return (
+      <div role="dialog" aria-label="Lotlar">
+        <button type="button" onClick={() => onApply('L9')}>
+          uygula
+        </button>
+      </div>
+    )
+  }
+  const cols: Array<ColumnDef<L>> = [
+    { id: 'code', header: 'Ürün', type: 'string', shortcut: 'F4' },
+    { id: 'lots', header: 'Lot / seri', type: 'string', shortcut: 'F3', editor: { window: LotWindow } },
+  ]
+  function Harness() {
+    const [rows, setRows] = useState<L[]>([{ code: 'A', lots: null }])
+    return (
+      <DataTableProvider locale="tr-TR">
+        <FormGrid label="Satırlar" rows={rows} columns={cols} onRowsChange={setRows} />
+      </DataTableProvider>
+    )
+  }
+
+  it('F3 satırın pencere sütununu açar; Tamam sonrası odak gelinen hücreye döner', async () => {
+    render(<Harness />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 0), { button: 0 })
+    fireEvent.keyDown(cell(0, 0), { key: 'F3' })
+    await flush()
+    fireEvent.click(screen.getByRole('button', { name: 'uygula' }))
+    await flush()
+    expect(screen.queryByRole('dialog', { name: 'Lotlar' })).toBeNull()
+    expect(cell(0, 1).textContent).toContain('L9')
+    expect(cell(0, 0).classList.contains('is-active')).toBe(true)
+  })
+
+  it('satır içi sütunda imleç o hücreye geçer ve düzenleme başlar', async () => {
+    render(<Harness />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.keyDown(cell(0, 1), { key: 'F4' })
+    await flush()
+    expect(cell(0, 0).classList.contains('is-editing')).toBe(true)
+  })
+
+  it('başlığın tooltip’i kısayolu söyler', async () => {
+    render(<Harness />)
+    await flush()
+    const head = [...document.querySelectorAll<HTMLElement>('.dt-head-label')].find((h) =>
+      h.textContent?.includes('Lot / seri'),
+    )!
+    expect(head.dataset.dtTip).toBe('Lot / seri · F3')
+  })
+})
+
+describe('Pencerede Esc ve ⌘S (R60)', () => {
+  it('Esc yalnız kullandığında olayı tüketir: düzenlemeyi iptal eder, düz hücrede pencereye bırakır', async () => {
+    await openGrid()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    expect(fireEvent.keyDown(cell(0, 1), { key: 'Escape' })).toBe(true)
+    fireEvent.keyDown(cell(0, 1), { key: 'F2' })
+    expect(fireEvent.keyDown(editor()!, { key: 'Escape' })).toBe(false)
+  })
+
+  it('⌘S açık hücreyi onaylar ve olayı kaydetmeye bırakır', async () => {
+    const onChange = await openGrid()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.keyDown(cell(0, 1), { key: '7' })
+    fireEvent.keyDown(editor()!, { key: 's', metaKey: true, ctrlKey: true })
+    await flush()
+    expect(onChange.mock.lastCall?.[0][0].qty).toBe('7')
   })
 })
