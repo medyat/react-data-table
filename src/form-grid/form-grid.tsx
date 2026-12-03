@@ -35,7 +35,9 @@ import { useColumnLayout } from '../core/columns/use-column-layout'
 import { getFormat } from '../core/format'
 import { HeaderCell } from '../core/grid/header-cell'
 import { HeaderGroups, headStyle } from '../core/grid/header-groups'
+import { pinClasses, pinStyle } from '../core/grid/pin'
 import { withFill } from '../core/grid/row'
+import { alignOf } from '../core/cells/specs'
 import { DelegatedTooltip } from '../core/grid/tooltip'
 import { mac, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
@@ -100,6 +102,7 @@ export function SheetGrid<Row extends object>({
   rowDialog: dialog = true,
   density = 'standard',
   frame = true,
+  totals,
   readOnly = false,
   onRowOpen,
   rowHeight,
@@ -136,6 +139,7 @@ export function SheetGrid<Row extends object>({
   const root = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const total = useRef<HTMLDivElement>(null)
   // Gösterimde (R41) satır penceresi yok: satır uygulamanın detayında açılır (`onRowOpen`).
   const rowDialog = dialog && !readOnly
   const [store] = useState(
@@ -228,7 +232,7 @@ export function SheetGrid<Row extends object>({
   const menuEnd = () =>
     (root.current?.querySelector<HTMLElement>('.dt-head .dt-cell-menu')?.offsetWidth ?? 0) +
     layout.end.reduce((w, c) => w + layout.widthOf(c.id), 0)
-  const hs = useHorizontalScroll([body, head], () => ({ start: startW(), end: menuEnd() }))
+  const hs = useHorizontalScroll([body, head, total], () => ({ start: startW(), end: menuEnd() }))
 
   const count = store.rowCount()
   const virtual = usePageRows({
@@ -723,7 +727,7 @@ export function SheetGrid<Row extends object>({
       className={cls.filter(Boolean).join(' ')}
       role="grid"
       aria-label={label}
-      aria-rowcount={count + 1}
+      aria-rowcount={count + (totals ? 2 : 1)}
       aria-colcount={shown.length + (menuW ? 2 : 1)}
       aria-readonly={readOnly || undefined}
       data-density={density}
@@ -850,6 +854,24 @@ export function SheetGrid<Row extends object>({
         }
       />
       <div className="dt-fg-foot">
+        {totals && (
+          <div ref={total} className="dt-fg-total">
+            <div className="dt-row" role="row" aria-rowindex={count + 2}>
+              <div className="dt-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="rowheader" />
+              {withFill(shown, (col) => (
+                <div
+                  key={col.id}
+                  className={['dt-cell', `is-${alignOf(col.def)}`, ...pinClasses(col)].join(' ')}
+                  style={pinStyle(col)}
+                  role="gridcell"
+                >
+                  {totals[col.id]}
+                </div>
+              ))}
+              {menuW && <div className="dt-cell dt-cell-menu is-pinned-end is-pin-edge" style={{ right: 0 }} />}
+            </div>
+          </div>
+        )}
         <ScrollBar metrics={hs.metrics} onScroll={hs.scrollTo} />
         <div className="dt-status" role="status" aria-label={ctx.i18n.t('sheet.statusAria')}>
           {issues.errorRows > 0 && (

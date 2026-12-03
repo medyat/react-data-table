@@ -795,3 +795,16 @@ eklenmez.
 - `--dt-tone-custom-fg`: özel tonda (`{ light, dark }`) yazı rengi; verilmezse tonun kendisi. Uygulama yazıyı metin
   renginde tutup rengi ikona ve zemine bırakabilir. Hazır tonlar ve dolu hap etkilenmez.
 - Vue'da karşılığı yok.
+
+## R54 · Toplam satırı: `totals`
+
+- Swors'un lot penceresi tablonun altında sütun sütun özet ister: Lot altında "5 lot", Konum altında "2 seçili · 20
+  adet eksik", Stokta ve Alınacak altında toplamlar. Alt çubuk buna yer değil: tablonundur ve ekrana özel metin
+  yazmaz (form-grid.md §4).
+- `totals` sütun id → `ReactNode`. Paket toplamaz: satırlar uygulamanın elinde, toplamın birimi, para biçimi ve
+  "eksik / fazla" anlamı da onun. Sütun tanımına (`ColumnDef`) konmadı: liste ve DataSheet tiplerine dokunurdu,
+  hesap da satır dizisini isteyen bir fonksiyon olurdu.
+- Satır alt çubuğun (`.dt-fg-foot`) içinde, başlık gibi ayrı kap: yapışkanlığı ve ölçüsü alt çubuğunla gelir, yatay
+  kaydırması gövdeyle eşitlenir, sabit sütunlar yerinde kalır. `aria-rowcount` bir artar.
+- Vue'da karşılığı yok.
+

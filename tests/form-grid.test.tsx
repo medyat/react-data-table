@@ -2304,3 +2304,48 @@ describe('R52: removeLock', () => {
     expect(document.querySelector('.dt-form-grid .dt-status-notice')?.textContent).toBe('Faturalandı')
   })
 })
+
+describe('Toplam satırı (R54)', () => {
+  function Totals() {
+    const [rows, setRows] = useState(initial)
+    return (
+      <FormGrid
+        label="Satırlar"
+        rows={rows}
+        columns={columns}
+        fixedRows
+        totals={{ code: `${rows.length} satır`, qty: rows.reduce((s, r) => s + Number(r.qty ?? 0), 0) }}
+        onRowsChange={setRows}
+      />
+    )
+  }
+
+  it('sütunlarla hizalı: ilk sütun solda sabit, boş sütun boş; satır sayısına girer', async () => {
+    render(<Totals />)
+    await flush()
+    const grid = screen.getByRole('grid', { name: 'Satırlar' })
+    expect(grid.getAttribute('aria-rowcount')).toBe('4')
+    const total = grid.querySelector('.dt-fg-total .dt-row')!
+    const cells = [...total.querySelectorAll<HTMLElement>('[role="gridcell"]')]
+    expect(cells.map((c) => c.textContent)).toEqual(['2 satır', '3', ''])
+    expect(cells[0]!.classList.contains('is-pinned-start')).toBe(true)
+    // Sayı sütunu gövdedeki hücresi gibi hizalanır.
+    expect(cells[1]!.classList.contains('is-right')).toBe(true)
+    expect(cell(0, 1).classList.contains('is-right')).toBe(true)
+  })
+
+  it('satır değişince uygulamanın verdiği toplam yenilenir', async () => {
+    render(<Totals />)
+    await flush()
+    fireEvent.pointerDown(cell(0, 1), { button: 0 })
+    fireEvent.keyDown(cell(0, 1), { key: '5' })
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    await waitFor(() => expect(document.querySelectorAll('.dt-fg-total [role="gridcell"]')[1]!.textContent).toBe('7'))
+  })
+
+  it('verilmezse toplam satırı yok', async () => {
+    render(<Harness />)
+    await flush()
+    expect(document.querySelector('.dt-fg-total')).toBeNull()
+  })
+})

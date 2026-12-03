@@ -40,6 +40,7 @@ oradaki kodlardır (1a, F3a, G1a…).
   maxRows={12}                     // dolunca boş satır kaybolur (§5)
   fixedRows                        // satırlar uygulamanın: ekleme, çoğaltma, silme yok (§5, R51)
   removeLock                       // satırı silinemez yapan neden; Sil pasif, ⌘⌫ nedeni söyler (§5, R52)
+  totals={{ qty: '50 adet' }}      // toplam satırı: sütun id → içerik, alt çubuğun üstünde (§4, R54)
   rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
   find                             // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır
@@ -157,6 +158,8 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
 - Altta her zaman bir boş satır (`maxRows` dolana kadar).
 - **Alt çubuk** tablonundur: solda "N hata — git" (satır sayısı yazmaz, tablo zaten gösteriyor); iki ve daha çok hücre seçiliyse sağda Hücre,
   Toplam, Ortalama, En küçük, En büyük. Ekrana özel metin yazılmaz.
+- **Toplam satırı** (`totals`, R54) ekranındır: alt çubuğun üstünde, sütunlarla hizalı satır; her sütunun altına
+  uygulamanın verdiği içerik. Paket toplamaz. Verilmezse satır yoktur.
 - Telefonda aynı sütunlar, yatay kayar; hücre içi düzenleme yok, satıra dokunmak satır penceresini açar (3a, 3b).
   Dokunmatik `pointer: coarse` ile anlaşılır (ekran genişliğiyle değil: tablette de parmak). Satırlar 52 px, yazılacak
   boş satır yok, altta tam genişlikte "Satır ekle" yeni satır penceresini açar; "N hata — git" o satırın penceresini

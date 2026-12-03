@@ -1,5 +1,5 @@
 // FormGrid (R34, docs/form-grid.md): formun içindeki satır dizisi; kontrollü, kaydetmez.
-import type { KeyboardEvent, MouseEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { Density } from './core'
 import type { ColumnDef, OptionDef } from './columns'
 import type { RowAction } from './list'
@@ -36,6 +36,12 @@ interface FormGridBase<Row extends object> {
   density?: Density
   /** false: çerçeve ve köşe yuvarlaklığı yok; ızgara içinde durduğu kartın kenarına oturur (belge detayı, R41). */
   frame?: boolean
+  /**
+   * Toplam satırı (R54): sütun id → hücre içeriği. Alt çubuğun üstünde, sütunlarla hizalı, sabit sütunlar yerinde.
+   * Uygulama satırlarından hesaplar; paket toplamaz (birim, para ve "eksik" gibi anlam uygulamanın). Örnek: lot
+   * penceresinde Lot altında lot sayısı, Alınacak altında toplam.
+   */
+  totals?: Partial<Record<string, ReactNode>>
 }
 
 /** Düzenlenen satırlar. */

@@ -304,6 +304,7 @@ export function F1FormGrid() {
   const [server, setServer] = useState(false)
   const [limit, setLimit] = useState(false)
   const [invoiced, setInvoiced] = useState(false)
+  const [totals, setTotals] = useState(false)
   return (
     <div className="pg-form">
       <div className="pg-form-fields">
@@ -337,6 +338,9 @@ export function F1FormGrid() {
           <input type="checkbox" checked={invoiced} onChange={(e) => setInvoiced(e.target.checked)} /> 1. satır
           faturalandı
         </label>
+        <label>
+          <input type="checkbox" checked={totals} onChange={(e) => setTotals(e.target.checked)} /> Toplam satırı
+        </label>
       </div>
       <FormGrid
         key={size}
@@ -345,6 +349,11 @@ export function F1FormGrid() {
         columns={size === 'big' ? wide : base}
         newRow={() => ({ vat: 20, unit: 'pcs' })}
         maxRows={limit ? 6 : undefined}
+        totals={
+          totals
+            ? { code: `${rows.length} satır`, qty: rows.reduce((s, r) => s + Number(r.qty ?? 0), 0).toLocaleString() }
+            : undefined
+        }
         removeLock={(row) => (invoiced && row === rows[0] ? 'Satır faturalandı; önce fatura değişir.' : null)}
         errors={
           server

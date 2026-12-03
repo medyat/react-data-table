@@ -1047,3 +1047,16 @@
   color: var(--dt-text-2);
   font-size: var(--dt-ui-fs-sm);
 }
+
+/* Toplam satırı (R54): alt çubuğun içinde, başlık gibi ayrı kap; yatay kaydırma gövdeyle eşit. Zemin alt çubuğun,
+   yazı satırdan bir kademe kalın. */
+.dt-fg-total {
+  overflow: hidden;
+  border-bottom: 1px solid var(--dt-line);
+}
+.dt-form-grid .dt-fg-total .dt-row {
+  position: static;
+  border-bottom: 0;
+  --dt-row-bg: var(--dt-foot-bg, var(--dt-surface-2));
+  font-weight: 500;
+}
