@@ -787,6 +787,11 @@ export function SheetGrid<Row extends object>({
         aria-readonly={readOnly || undefined}
         data-density={density}
         onPointerDown={onPointerDown}
+        // R61: Tab'la gelen odak seçili hücre yoksa o hücreyi etkin yapar; oklar ve yazma oradan başlar.
+        onFocus={(e) => {
+          const pos = !store.active() && posOf(e.target)
+          if (pos) store.focus(pos)
+        }}
         onPointerOver={onPointerOver}
         onKeyDown={onKeyDown}
         onDoubleClick={onDoubleClick}

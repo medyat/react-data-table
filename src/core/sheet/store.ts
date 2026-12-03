@@ -55,6 +55,8 @@ export const CELL = {
   handle: 128,
   /** Tutamaç sürüklenirken doldurulacak hücre. */
   fill: 256,
+  /** Seçili hücre yokken Tab'ın ızgaraya girdiği hücre (ilk hücre, R61). */
+  entry: 512,
 } as const
 
 /**
@@ -435,7 +437,7 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
 
     /** Hücrenin bayrakları (`CELL`); ilkel değer: `useSyncExternalStore` yalnız değişince yeniden çizer. */
     cellState(row: number, col: number): number {
-      if (!active) return 0
+      if (!active) return row === 0 && col === 0 ? CELL.entry : 0
       let s = 0
       if (active.row === row && active.col === col) s |= CELL.active
       if (editing && editing.pos.row === row && editing.pos.col === col) s |= CELL.editing

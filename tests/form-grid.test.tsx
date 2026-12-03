@@ -2553,3 +2553,18 @@ describe('Pencerede Esc ve ⌘S (R60)', () => {
     expect(onChange.mock.lastCall?.[0][0].qty).toBe('7')
   })
 })
+
+describe('Tab sırası (R61)', () => {
+  it('başlıklar Tab sırasında değil; seçili hücre yokken ilk hücre girişi, odaklanınca etkin olur', async () => {
+    render(<Harness onChange={() => {}} />)
+    await flush()
+    const heads = [...document.querySelectorAll<HTMLElement>('.dt-head-label')]
+    expect(heads.length).toBeGreaterThan(0)
+    expect(heads.every((h) => h.tabIndex === -1)).toBe(true)
+    expect(cell(0, 0).tabIndex).toBe(0)
+    expect(cell(0, 1).tabIndex).toBe(-1)
+    fireEvent.focus(cell(0, 0))
+    await flush()
+    expect(cell(0, 0).classList.contains('is-active')).toBe(true)
+  })
+})

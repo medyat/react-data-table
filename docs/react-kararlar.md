@@ -859,3 +859,11 @@ eklenmez.
 - ⌘S açık hücreyi onaylar ve olayı kabarmaya bırakır: kaydetmek uygulamanındır, yazılan değer kaybolmaz.
 - Vue'da karşılığı yok.
 
+## R61 · Izgarada Tab sırası
+
+- Formu klavyeyle geçen kullanıcı ızgaranın başlıklarında durmamalı: sıralanmayan ve menüsü olmayan başlık
+  (FormGrid'in hepsi) `tabIndex=-1`.
+- Izgaraya Tab'la giriş tek durak: seçili hücre varsa o, yoksa ilk hücre (`CELL.entry`). Tab'la gelen odak o hücreyi
+  etkin yapar; oklar ve yazma oradan başlar.
+- Vue'da karşılığı yok.
+

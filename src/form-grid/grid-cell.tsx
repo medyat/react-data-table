@@ -112,7 +112,7 @@ export function GridCell<Row extends object>({
       aria-required={row && typeof def.required === 'function' && def.required(row) ? true : undefined}
       aria-invalid={issue?.level === 'error' ? true : undefined}
       aria-describedby={tipId}
-      tabIndex={state & CELL.active ? 0 : -1}
+      tabIndex={state & (CELL.active | CELL.entry) ? 0 : -1}
       data-row={index}
       data-col={colIndex}
     >

@@ -173,6 +173,8 @@ export function HeaderCell<Row extends object>({
         type="button"
         className={onSort ? 'dt-head-label' : 'dt-head-label is-static'}
         aria-disabled={onSort ? undefined : 'true'}
+        // Sıralanmayan ve menüsü olmayan başlıkta yapılacak iş yok: Tab orada durmaz (R61).
+        tabIndex={onSort || menu ? undefined : -1}
         data-dt-tip={tip}
         aria-describedby={def.description ? descId : undefined}
         onClick={(e) => onSort?.(e.shiftKey)}
