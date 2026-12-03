@@ -274,6 +274,8 @@ oturunca çıkar.
 
 - `.dt-link` (birincil hücre, `id`, `url`) her zaman altı çizili; çizgi `--dt-text-3`, hover'da accent. Vue yalnızca
   hover'da çiziyor: kullanıcı hücrenin tıklanabildiğini üzerine gelmeden anlamıyordu.
+- Kayda giden bağlantı (birincil hücre, `id`) noktalı, dış siteye giden (`url`, yeni sekme) düz çizgilidir: uygulamada
+  kayıt linki noktalı, eylem ve dış bağlantı düz çizilir; tablo da aynı ayrımı yapar.
 - Bağlantının odağı halka (02) değil, accent renk ve 2 px alt çizgi. Halka hücrenin taşma sınırında kesiliyor;
   Sheet kapanınca odak bağlantıya döndüğü için Esc'ten sonra yarım halka görünüyordu.
 

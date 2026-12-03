@@ -37,9 +37,13 @@
 /* Tıklanabildiği üzerine gelmeden anlaşılsın diye alt çizgi hep var (R20). */
 .dt-link {
   color: inherit;
-  text-decoration: underline;
+  text-decoration: underline dotted;
   text-decoration-color: var(--dt-text-3);
   text-underline-offset: 2px;
+}
+/* Kayda giden bağlantı noktalı, dış siteye giden düz: ikisi bir bakışta ayrılır (R20). */
+.dt-link[target='_blank'] {
+  text-decoration-style: solid;
 }
 .dt-link:hover {
   color: var(--dt-accent-text);
