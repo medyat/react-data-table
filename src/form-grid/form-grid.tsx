@@ -78,8 +78,6 @@ export interface SheetGridExtras<Row extends object> {
   removeLabel?: (count: number) => string
   /** Uzak seçenek etiketleri (DataSheet içe aktarması eşleşen seçenekleri buraya yazar). */
   labels?: RemoteLabels
-  /** Birinci sütundan sonra başa ve sona sabitlenen sütunlar (DataSheet'in Sütunlar penceresi). */
-  pinned?: { start: string[]; end: string[] }
 }
 
 export function FormGrid<Row extends object>(props: FormGridProps<Row>) {

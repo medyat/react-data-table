@@ -42,6 +42,11 @@ interface FormGridBase<Row extends object> {
    * penceresinde Lot altında lot sayısı, Alınacak altında toplam.
    */
   totals?: Partial<Record<string, ReactNode>>
+  /**
+   * Birinci sütundan sonra başa ve sona sabitlenen sütun id'leri (R55). DataSheet'te Sütunlar penceresi yazar; formda
+   * uygulama verir (lot penceresinde Stokta ve Alınacak sağda).
+   */
+  pinned?: { start: string[]; end: string[] }
 }
 
 /** Düzenlenen satırlar. */

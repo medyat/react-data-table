@@ -41,6 +41,7 @@ oradaki kodlardır (1a, F3a, G1a…).
   fixedRows                        // satırlar uygulamanın: ekleme, çoğaltma, silme yok (§5, R51)
   removeLock                       // satırı silinemez yapan neden; Sil pasif, ⌘⌫ nedeni söyler (§5, R52)
   totals={{ qty: '50 adet' }}      // toplam satırı: sütun id → içerik, alt çubuğun üstünde (§4, R54)
+  pinned={{ start: [], end: ['qty'] }} // birinci sütundan sonra başa / sona sabit sütunlar (§4, R55)
   rowActions={rowActions}          // RowAction<Row>[] — paketteki tip; ⋯ ve sağ tık menüsü, aynı sıra (inline da menüde)
   rowDialog                        // varsayılan true: kalem, ⌘↵ ve ⋯ › Satırı düzenle satır penceresini açar (§7)
   find                             // varsayılan true: ⌘F ızgara araması (§8.1); false kapatır

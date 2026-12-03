@@ -2349,3 +2349,24 @@ describe('Toplam satırı (R54)', () => {
     expect(document.querySelector('.dt-fg-total')).toBeNull()
   })
 })
+
+describe('Sabit sütunlar (R55)', () => {
+  it('pinned.end verilen sütun sağa sabitlenir, toplam satırında da', async () => {
+    render(
+      <FormGrid
+        label="Satırlar"
+        rows={initial}
+        columns={columns}
+        fixedRows
+        pinned={{ start: [], end: ['qty'] }}
+        totals={{ qty: '3' }}
+        onRowsChange={() => {}}
+      />,
+    )
+    await flush()
+    const head = [...document.querySelectorAll<HTMLElement>('.dt-fg-head [role="columnheader"]')]
+    expect(head.find((c) => c.textContent?.startsWith('Miktar'))!.classList.contains('is-pinned-end')).toBe(true)
+    const total = [...document.querySelectorAll<HTMLElement>('.dt-fg-total [role="gridcell"]')]
+    expect(total.find((c) => c.textContent === '3')!.classList.contains('is-pinned-end')).toBe(true)
+  })
+})

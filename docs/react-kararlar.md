@@ -808,3 +808,11 @@ eklenmez.
   kaydırması gövdeyle eşitlenir, sabit sütunlar yerinde kalır. `aria-rowcount` bir artar.
 - Vue'da karşılığı yok.
 
+## R55 · FormGrid'de sabit sütunlar: `pinned`
+
+- Swors'un lot penceresinde Lot solda, Stokta ve Alınacak sağda sabit: ortadaki konum ve özel alanlar kayarken
+  seçilen miktar hep görünür. Sabitleme DataSheet için zaten vardı (`SheetGridExtras.pinned`, Sütunlar penceresi);
+  FormGrid'in public tipine taşındı, davranış aynı.
+- Birinci sütun her zaman solda sabittir (form-grid.md §4); `pinned.start` ondan sonrakileri ekler.
+- Vue'da karşılığı yok.
+
