@@ -2709,3 +2709,40 @@ describe('Boş satırın yer tutucusu', () => {
     expect(blank(1).textContent).toBe('')
   })
 })
+
+describe('Satıra göre kilitli boş hücre', () => {
+  it('kilit ve "Düzenlenmez" yazar; dolu hücrede, placeholder verilende ve hiç yazılmayan sütunda yazmaz', async () => {
+    type Row = { kind: string; code: string | null; note: string | null; result: string | null }
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid<Row>
+          label="Satırlar"
+          rows={[
+            { kind: 'formula', code: null, note: null, result: null },
+            { kind: 'formula', code: 'X', note: null, result: null },
+          ]}
+          columns={[
+            { id: 'kind', type: 'string', header: 'Tür' },
+            { id: 'code', type: 'string', header: 'Kod', editable: (row) => row.kind !== 'formula' },
+            {
+              id: 'note',
+              type: 'string',
+              header: 'Not',
+              editable: (row) => row.kind !== 'formula',
+              placeholder: () => 'Formülden',
+            },
+            { id: 'result', type: 'string', header: 'Sonuç', editable: false },
+          ]}
+          onRowsChange={() => {}}
+        />
+      </DataTableProvider>,
+    )
+    await flush()
+    const text = (row: number, col: number) =>
+      document.querySelector(`.dt-cell[data-row="${row}"][data-col="${col}"]`)!.textContent
+    expect(text(0, 1)).toBe('Düzenlenmez')
+    expect(text(1, 1)).toBe('X')
+    expect(text(0, 2)).toBe('Formülden')
+    expect(text(0, 3)).toBe('—')
+  })
+})

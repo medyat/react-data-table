@@ -313,6 +313,7 @@ export const tr: Record<string, string> = {
   "sheet.pasteSkipped.other": "{count} satır yapıştırılmadı: en çok {max} satır",
   "sheet.agg.max": "En büyük",
   "sheet.newRow": "Yeni satır",
+  "sheet.locked": "Düzenlenmez",
   "remote.create": "Yeni kayıt",
   "remote.createWith": "“{text}” ile yeni kayıt",
   "sheet.edit": "Düzenle",

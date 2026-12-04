@@ -896,3 +896,19 @@ eklenmez.
   Yazılan hücre önce onaylanır; ⇧ok seçimi büyütür, çıkmaz. Kod `form-grid/leave-grid.ts`.
 - Vue'da karşılığı yok.
 
+## R65 · Satıra göre kilitli boş hücre: "Düzenlenmez"
+
+- `editable` fonksiyonu bir satırda false dönünce o hücre gri zeminle kalıyordu; boşsa "henüz doldurulmadı" sanılıyordu
+  (Swors reçetesi: Formül satırında Ürün, Sabit satırda Ürün formülü). Boş, `placeholder`'sız ve satıra göre kilitli
+  hücre kilit ikonu ve "Düzenlenmez" yazar; nedeni `lockedHint` ipucunda (R46).
+- Hiç yazılmayan sütun (`editable: false`, Deneme, hesaplanan tutar) gösterimdir: boşu her zamanki gibi "—"; gösterim
+  ızgarasında (R41) hiç çizilmez. FormGrid ve DataSheet aynı hücreyi kullanır.
+- Vue'da karşılığı yok.
+
+## R66 · Hata hücresi çerçevesiz
+
+- Vue'da (06 §5) hatalı hücre zemin ve köşe üçgenine ek olarak 1.5 px kırmızı çerçeve alır. Birkaç satırı eksik
+  ızgarada bu çerçeveler kırmızı bir kafes oluşturuyor, göz yoruyordu (Swors reçetesi). React'te çerçeve yok: hata
+  açık kırmızı zemin, kırmızı köşe üçgeni ve balonla okunur; uyarıyla aynı ağırlıkta, yalnız rengi ayrı.
+- Yüksek karşıtlık modunda (forced-colors) kesikli çerçeve kalır: orada zemin rengi görünmez.
+

@@ -1,5 +1,5 @@
 // FormGrid'in hücresi ve satır no işareti: hücre yalnız kendi bayrağını dinler (form-grid.md §5).
-import { PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react'
+import { LockSimpleIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react'
 import { useSyncExternalStore, type CSSProperties, type PointerEvent } from 'react'
 import type { CellAction, ColumnDef } from '../types/columns'
 import { isEmptyValue } from '../core/cells/format'
@@ -137,7 +137,7 @@ export function GridCell<Row extends object>({
       ) : (
         <span className="dt-cell-content">
           {row ? (
-            content(def, row, value, env)
+            content(def, row, value, env, editable || showing)
           ) : (
             // Boş satıra yazınca satır doğar (form-grid.md §5); yazılamayan hücre bir şey vaat etmez.
             editable && <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>
@@ -168,8 +168,27 @@ export function GutterMark({ mark, i18n }: { mark: 'changed' | 'new' | undefined
   return null
 }
 
-/** Boş hücrede `placeholder` soluk yazılır; değer değildir (form-grid.md §3.2). */
-function content<Row extends object>(def: ColumnDef<Row>, row: Row, value: unknown, env: RenderEnv) {
-  const hint = isEmptyValue(value) ? def.placeholder?.(row) : null
-  return hint ? <span className="dt-cell-placeholder">{hint}</span> : renderCellContent(def, row, value, env)
+/**
+ * Boş hücrede `placeholder` soluk yazılır; değer değildir (form-grid.md §3.2). R65: placeholder yoksa ve sütun bu satırda
+ * kilitliyse (`editable` fonksiyonu false) kilit ve "Düzenlenmez": aynı sütun başka satırda yazılır, boşluk "henüz
+ * doldurulmadı" sanılmasın. Hiç yazılmayan sütun (`editable: false`) gösterimdir, boşu her zamanki gibi çizilir.
+ */
+function content<Row extends object>(
+  def: ColumnDef<Row>,
+  row: Row,
+  value: unknown,
+  env: RenderEnv,
+  editable: boolean,
+) {
+  if (!isEmptyValue(value)) return renderCellContent(def, row, value, env)
+  const hint = def.placeholder?.(row)
+  if (hint) return <span className="dt-cell-placeholder">{hint}</span>
+  if (!editable && typeof def.editable === 'function')
+    return (
+      <span className="dt-cell-placeholder dt-cell-locked">
+        <LockSimpleIcon size={12} aria-hidden />
+        {env.i18n.t('sheet.locked')}
+      </span>
+    )
+  return renderCellContent(def, row, value, env)
 }

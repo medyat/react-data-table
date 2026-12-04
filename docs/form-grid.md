@@ -91,7 +91,7 @@ R1 bunları liste için sütundan çıkarmıştı; `FormGrid` ile geri gelir, `D
 
 ```ts
 editable?: boolean | ((row: Row, ctx: { isNew: boolean }) => boolean)
-lockedHint?: string | ((row: Row, ctx: { isNew: boolean }) => string | null | undefined)  // R46
+lockedHint?: string | ((row: Row, ctx: { isNew: boolean }) => string | null | undefined)  // R46; boş kilitli hücre "Düzenlenmez" (R65)
 editor?: { window: ComponentType<WindowEditorProps<Row>> }   // §7; hücreye özel editör bugün yok
 validate?: Validator<Row>   // (value, { row, rows, isNew }) => string | null; Vue'daki `original` yok
 warn?: Validator<Row>
