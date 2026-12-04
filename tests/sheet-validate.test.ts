@@ -128,11 +128,15 @@ describe('summarize', () => {
   })
   it('30 bin hücre algoritma olarak hızlı', () => {
     const cells = Array.from({ length: 30_000 }, (_, i): [unknown, boolean] => [i % 3 ? String(i / 4) : null, true])
-    // İlk çağrı decimal.js'i ısıtır; paralel koşuda soğuk ölçüm sınırı rastgele aşıyordu.
+    // İlk çağrı decimal.js'i ısıtır. Tek ölçüm paylaşımlı CI makinesinde rastgele aşıyordu (0.7.0 yayını 66 ms'de
+    // durdu): beşin en iyisi anlık yavaşlığı ayıklar, algoritmanın gerçek yavaşlığı yine sınırı aşar.
     summarize(cells)
-    const t0 = performance.now()
-    summarize(cells)
-    expect(performance.now() - t0).toBeLessThan(60)
+    const runs = Array.from({ length: 5 }, () => {
+      const t0 = performance.now()
+      summarize(cells)
+      return performance.now() - t0
+    })
+    expect(Math.min(...runs)).toBeLessThan(60)
   })
 })
 
