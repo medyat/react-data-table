@@ -21,7 +21,7 @@ const setLeft = (panes: Array<RefObject<HTMLElement | null>>, left: number) => {
   }
 }
 
-/** Kapların `scrollLeft`'ini eşitler; trackpad ve ⇧ tekerleğiyle yatay kaydırmayı gövdede kendisi yapar. */
+/** Kapların `scrollLeft`'ini eşitler; trackpad ve ⇧ tekerleğiyle yatay kaydırmayı hangi kabın üstünde olursa olsun gövdede kendisi yapar. */
 export function useHorizontalScroll(
   panes: Array<RefObject<HTMLElement | null>>,
   pinned: () => { start: number; end: number },
@@ -52,6 +52,9 @@ export function useHorizontalScroll(
       setM((p) => ((Object.keys(next) as Array<keyof Metrics>).every((k) => p[k] === next[k]) ? p : next))
     }
     update()
+    // Trackpad kesirli adım gönderir; konum yuvarlanınca (biz ve tarayıcı cihaz pikseline) kalan kesir burada birikir.
+    // Birikmezse yarım adımlar hep aynı yöne yuvarlanır: sola kaydırma yavaşlar ya da durur.
+    let rest = 0
     const onWheel = (e: WheelEvent) => {
       const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
       if (!dx || Math.abs(dx) < Math.abs(e.shiftKey ? 0 : e.deltaY)) return
@@ -59,16 +62,20 @@ export function useHorizontalScroll(
       if (max <= 0) return
       // Kenarda tarayıcının geri/ileri hareketi tetiklenmesin.
       e.preventDefault()
-      scrollTo(body.scrollLeft + dx)
+      const want = body.scrollLeft + dx + rest
+      scrollTo(want)
+      rest = want <= 0 || want >= max ? 0 : want - body.scrollLeft
     }
     body.addEventListener('scroll', update, { passive: true })
-    body.addEventListener('wheel', onWheel, { passive: false })
+    // Başlık ve toplam `overflow: hidden`: tarayıcı onları kaydırmaz, üstlerindeki hareket de gövdeyi kaydırır.
+    const wheeled = panes.map((p) => p.current).filter((el) => el !== null)
+    for (const el of wheeled) el.addEventListener('wheel', onWheel, { passive: false })
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
     ro?.observe(body)
     if (body.firstElementChild) ro?.observe(body.firstElementChild)
     return () => {
       body.removeEventListener('scroll', update)
-      body.removeEventListener('wheel', onWheel)
+      for (const el of wheeled) el.removeEventListener('wheel', onWheel)
       ro?.disconnect()
     }
     // Kaplar bileşenin ömrü boyunca aynı ref'ler.
