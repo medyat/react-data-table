@@ -33,6 +33,7 @@ export type Intent =
   | { type: 'error'; dir: 1 | -1 }
   | { type: 'fill' }
   | { type: 'removeRows' }
+  | { type: 'moveRows'; dir: -1 | 1 }
   | { type: 'menu' }
   | { type: 'rowDialog' }
 
@@ -56,6 +57,9 @@ export function keyIntent(e: KeyInput, ctx: { editing: boolean; multiline: boole
   }
   const dir = DIR[e.key]
   if (dir) {
+    // R67: ⌥⇧↑↓ satırı taşır; sütun taşımanın ⌥⇧←→'sıyla aynı aile (MOVE_KBD).
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (dir === 'up' || dir === 'down'))
+      return { type: 'moveRows', dir: dir === 'up' ? -1 : 1 }
     if (e.altKey || (e.ctrlKey && e.metaKey)) return null
     return mod
       ? { type: 'jump', dir, extend: e.shiftKey }
@@ -171,6 +175,11 @@ export function applyIntent<Row extends object>(
       return true
     case 'removeRows':
       store.removeRows()
+      return true
+    // Taşıma kapalıysa tuş tarayıcıya kalır.
+    case 'moveRows':
+      if (!store.canMove()) return false
+      store.moveRows(intent.dir)
       return true
     case 'error':
     case 'menu':

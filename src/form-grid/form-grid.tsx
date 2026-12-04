@@ -2,8 +2,11 @@
 // seçim, düzenleme ve geri al hücre motorunda (core/sheet). Izgara kendi içinde dikey kaymaz, sayfayla kayar;
 // başlık ve alt çubuk yapışkan, yatay kaydırma kendi çizdiğimiz çubukla (§4).
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   CaretRightIcon,
   CopySimpleIcon,
+  DotsSixVerticalIcon,
   PasswordIcon,
   PencilSimpleIcon,
   PlusIcon,
@@ -41,7 +44,7 @@ import { withFill } from '../core/grid/row'
 import { alignOf } from '../core/cells/specs'
 import { DelegatedTooltip } from '../core/grid/tooltip'
 import { isReservedShortcut, matchesShortcut } from '../core/sheet/shortcut'
-import { mac, REMOVE_KBD, ROW_EDIT_KBD } from '../core/interaction/kbd'
+import { mac, REMOVE_KBD, ROW_EDIT_KBD, ROW_MOVE_KBD } from '../core/interaction/kbd'
 import { useDataTableContext } from '../core/provider'
 import { isCoarsePointer } from '../core/interaction/coarse-pointer'
 import { GridContextMenu } from './grid-menu'
@@ -98,6 +101,7 @@ export function SheetGrid<Row extends object>({
   maxRows,
   fixedRows = false,
   removeLock,
+  reorder = false,
   rowActions = [],
   find: findable = true,
   rowDialog: dialog = true,
@@ -177,6 +181,7 @@ export function SheetGrid<Row extends object>({
     maxRows,
     fixedRows,
     removeLock,
+    reorder,
     readOnly,
     isNew,
     optionOf: (def, value) => {
@@ -460,6 +465,49 @@ export function SheetGrid<Row extends object>({
       },
     })
   }
+  // R67: satır başındaki tutamaktan sürükleme. Satır imleçle gelir (`dy`), aradaki satırlar bir satır boyu kayıp yer açar;
+  // bırakınca `slot` sırasına taşınır. Düzenlenen ızgarada satır boyu sabittir (`auto` yalnız gösterimde).
+  const [drop, setDrop] = useState<{ from: number; dy: number; slot: number } | null>(null)
+  const rowH = metrics.row + 1
+  const onHandleDown = (e: PointerEvent, from: number) => {
+    const rowsEl = (e.currentTarget as HTMLElement).closest('.dt-body')
+    if (e.button !== 0 || !body.current || !rowsEl || !store.canMove()) return
+    e.stopPropagation()
+    e.preventDefault()
+    // Sanal listede taşınan satır aktif kalır: çizimden düşmez.
+    store.focus({ row: from, col: store.active()?.col ?? 0 })
+    // Sayfa kayarsa satırların kutusu da kayar: imlecin yeri satırlar kabına göre ölçülür.
+    const grab = e.clientY - rowsEl.getBoundingClientRect().top
+    const last = store.rows().length - 1
+    let slot = from
+    setDrop({ from, dy: 0, slot })
+    document.documentElement.classList.add('dt-row-grabbing')
+    startDragScroll({
+      body: body.current,
+      insets: dragInsets,
+      scrollX: hs.scrollTo,
+      extend: (_x, y) => {
+        const dy = Math.min(Math.max(y - rowsEl.getBoundingClientRect().top - grab, -from * rowH), (last - from) * rowH)
+        slot = Math.min(Math.max(Math.round(from + dy / rowH), 0), last)
+        setDrop({ from, dy, slot })
+      },
+      onEnd: () => {
+        document.documentElement.classList.remove('dt-row-grabbing')
+        setDrop(null)
+        store.moveRow(from, slot > from ? slot + 1 : slot)
+        focusActive()
+      },
+    })
+  }
+  /** Sürüklerken satırın dikey kayması: taşınan imleçle, aradakiler bir satır boyu yukarı ya da aşağı. */
+  const dragShift = (index: number) => {
+    if (!drop) return 0
+    if (index === drop.from) return drop.dy
+    if (drop.slot > drop.from && index > drop.from && index <= drop.slot) return -rowH
+    if (drop.slot < drop.from && index >= drop.slot && index < drop.from) return rowH
+    return 0
+  }
+
   const onPointerOver = (e: PointerEvent) => {
     if (!dragging.current || !(e.buttons & 1)) {
       dragging.current = false
@@ -573,6 +621,20 @@ export function SheetGrid<Row extends object>({
                   },
                 })),
               ]),
+          // R67: taşıma ekleme ile silme arasında; kenardaki satırda o yön pasif.
+          ...(reorder
+            ? (['up', 'down'] as const).map((to) => ({
+                id: `move-${to}`,
+                label: ctx.i18n.t(to === 'up' ? 'sheet.menu.moveUp' : 'sheet.menu.moveDown', { count }),
+                icon: to === 'up' ? ArrowUpIcon : ArrowDownIcon,
+                shortcut: ROW_MOVE_KBD[to],
+                disabled: () => !store.canMoveRows(to === 'up' ? -1 : 1),
+                run: () => {
+                  store.moveRows(to === 'up' ? -1 : 1)
+                  focusActive()
+                },
+              }))
+            : []),
           ...rowActions,
           ...(fixedRows
             ? []
@@ -704,12 +766,25 @@ export function SheetGrid<Row extends object>({
         key={blank ? '__blank' : (store.rowId(index) ?? index)}
         ref={virtual.measureElement}
         data-index={index}
-        className={blank ? 'dt-row is-blank' : 'dt-row'}
+        className={['dt-row', blank && 'is-blank', drop?.from === index && 'is-dragged'].filter(Boolean).join(' ')}
         role="row"
         aria-rowindex={index + 2}
-        style={{ transform: `translateY(${start}px)` }}
+        style={{ transform: `translateY(${start + dragShift(index)}px)` }}
       >
         <div className="dt-cell dt-gutter is-pinned-start" style={{ left: 0 }} role="rowheader" data-dt-tip={rowError}>
+          {reorder && !blank && !readOnly && !phone && (
+            // Klavyeyle ⌥⇧↑↓ taşır; tutamak sekme durağı değil.
+            <button
+              type="button"
+              className="dt-row-handle"
+              tabIndex={-1}
+              aria-label={ctx.i18n.t('sheet.dragRow')}
+              data-dt-tip={`${ctx.i18n.t('sheet.dragRow')} · ${ROW_MOVE_KBD.up} ${ROW_MOVE_KBD.down}`}
+              onPointerDown={(e) => onHandleDown(e, index)}
+            >
+              <DotsSixVerticalIcon size={14} weight="bold" aria-hidden="true" />
+            </button>
+          )}
           {hasError ? (
             <WarningCircleIcon
               size={13}
@@ -791,6 +866,7 @@ export function SheetGrid<Row extends object>({
     !frame && 'is-frameless',
     fill && 'is-fill',
     !focused && 'is-inactive',
+    drop && 'is-reordering',
   ]
   return (
     <>

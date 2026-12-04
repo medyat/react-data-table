@@ -5,7 +5,7 @@ import type { ColumnDef, OptionDef } from './columns'
 import type { RowAction } from './list'
 
 export interface FormGridChange {
-  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'insert' | 'undo' | 'redo'
+  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'insert' | 'move' | 'undo' | 'redo'
   /** Değişen hücreler: satır sırası (yeni dizide) ve sütun id. */
   cells: Array<{ row: number; column: string }>
 }
@@ -73,6 +73,11 @@ interface FormGridEditing<Row extends object> extends FormGridBase<Row> {
    * faturalanmış sevk belgesi satırı.
    */
   removeLock?: (row: Row) => string | null | undefined
+  /**
+   * Varsayılan false. true: satırlar taşınır (R67): satır başındaki tutamakla sürüklenir, ⌥⇧↑ / ⌥⇧↓ seçimi bir sıra
+   * kaydırır, ⋯ menüsünde Yukarı / Aşağı taşı. Sıra anlamlıysa açılır (hesap sırası, belgedeki satır sırası).
+   */
+  reorder?: boolean
   /** Her düzenleme, geri al ve yinele yeni diziyle tek çağrı; eski dizi değişmez. */
   onRowsChange: (rows: Row[], change: FormGridChange) => void
   onRowOpen?: undefined
@@ -88,6 +93,7 @@ interface FormGridShowing<Row extends object> extends FormGridBase<Row> {
   readOnly: true
   fixedRows?: undefined
   removeLock?: undefined
+  reorder?: undefined
   onRowsChange?: undefined
   /**
    * Verilirse satırda aç düğmesi, çift tık ve ⌘↵ satırı açar (satır detayı uygulamanın). Listedeki `onRowOpen` ile aynı

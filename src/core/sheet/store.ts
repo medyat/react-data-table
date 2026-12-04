@@ -15,7 +15,7 @@ export interface CellPos {
 export type Direction = 'up' | 'down' | 'left' | 'right'
 
 export interface SheetChange {
-  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'insert' | 'undo' | 'redo'
+  kind: 'edit' | 'paste' | 'fill' | 'import' | 'remove' | 'duplicate' | 'insert' | 'move' | 'undo' | 'redo'
   /** Değişen hücreler: satır sırası (değişiklikten sonraki dizide) ve sütun id. */
   cells: Array<{ row: number; column: string }>
 }
@@ -32,6 +32,8 @@ export interface SheetStoreOptions<Row extends object> {
   maxRows?: number
   /** Satırlar uygulamanındır (R51): hücreler yazılır, satır eklenmez, silinmez, çoğaltılmaz. */
   fixedRows?: boolean
+  /** Satırlar taşınır (R67): ⌥⇧↑↓, menü ve tutamak. */
+  reorder?: boolean
   /** Satırı silinemez yapan neden (R52); boşsa silinir. */
   removeLock?: (row: Row) => string | null | undefined
   /** Gösterim (R41): boş satır yok, hiçbir hücre yazılmaz, satır silinmez ve çoğaltılmaz; seçim ve kopya kalır. */
@@ -113,6 +115,8 @@ interface Step {
   added: Array<{ id: string; base: object; index?: number }>
   /** Bu adımda silinen satırlar (silinmeden önceki sırayla): geri alınınca yerlerine döner. */
   removed: Array<{ id: string; row: object; index: number }>
+  /** Taşıma (R67): satır kimliklerinin önceki ve sonraki sırası; geri al / yinele diziyi o sıraya dizer. */
+  order?: { before: string[]; after: string[] }
 }
 
 const HISTORY = 100
@@ -337,6 +341,22 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
     emit()
   }
 
+  /** `from`'dan başlayan `count` satırı, kalanlar arasında `to` sırasına taşır (R67); seçim satırlarla gider. */
+  const reorder = (from: number, count: number, to: number) => {
+    if (to === from) return
+    const before = rows.map(idOf)
+    const block = rows.slice(from, from + count)
+    const rest = [...rows.slice(0, from), ...rows.slice(from + count)]
+    rows = [...rest.slice(0, to), ...block, ...rest.slice(to)]
+    record({ patches: [], added: [], removed: [], order: { before, after: rows.map(idOf) } })
+    const shift = (p: CellPos | null) =>
+      p && p.row >= from && p.row < from + count ? { row: p.row + to - from, col: p.col } : p
+    active = shift(active)
+    anchor = shift(anchor)
+    o.onRowsChange([...rows], { kind: 'move', cells: [] })
+    emit()
+  }
+
   /** Geri al / yinele: hücre o adımdan sonra başka biri (uygulama) tarafından değiştirildiyse atlanır (§8). */
   const replay = (step: Step, dir: 'undo' | 'redo') => {
     let next = [...rows]
@@ -369,6 +389,11 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const drop = new Set(step.added.map((a) => a.id))
       next = next.filter((r) => !drop.has(idOf(r)))
     }
+    if (step.order) {
+      // O adımdan sonra eklenen satır (sırada yok) sonda kalır; sort kararlıdır.
+      const rank = new Map((dir === 'undo' ? step.order.before : step.order.after).map((id, i) => [id, i]))
+      next.sort((a, b) => (rank.get(idOf(a)) ?? Infinity) - (rank.get(idOf(b)) ?? Infinity))
+    }
     if (step.removed.length) {
       if (dir === 'undo') for (const r of step.removed) next.splice(Math.min(r.index, next.length), 0, r.row as Row)
       else {
@@ -382,7 +407,8 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       active = clampPos(first)
       anchor = null
     }
-    if (changed.length || step.added.length || step.removed.length) o.onRowsChange(next, { kind: dir, cells: changed })
+    if (changed.length || step.added.length || step.removed.length || step.order)
+      o.onRowsChange(next, { kind: dir, cells: changed })
     emit()
   }
 
@@ -748,6 +774,27 @@ export function createSheetStore<Row extends object>(options: SheetStoreOptions<
       const blanks: Row[] = []
       for (let i = 0; i < count; i++) blanks.push({ ...o.newRow?.([...rows, ...blanks]) } as Row)
       place(blanks, where === 'above' ? Math.min(r.top, rows.length) : last + 1, 'insert')
+    },
+    /** Satırlar taşınabilir mi (R67): `reorder` açık, düzenleme yok, en az iki dolu satır. */
+    canMove: () => !!o.reorder && !o.readOnly && !editing && rows.length > 1,
+    /** Seçimdeki dolu satırlar bu yöne bir sıra gidebilir mi (kenarda değil). */
+    canMoveRows(dir: -1 | 1): boolean {
+      const r = range()
+      if (!r || !store.canMove()) return false
+      const last = Math.min(r.bottom, rows.length - 1)
+      const to = r.top + dir
+      return r.top <= last && to >= 0 && to + last - r.top < rows.length
+    },
+    /** ⌥⇧↑↓ ve menü (R67): seçimdeki dolu satırları bir sıra yukarı / aşağı taşır; kenardaysa bir şey yapmaz. */
+    moveRows(dir: -1 | 1) {
+      const r = range()
+      if (!r || !store.canMoveRows(dir)) return
+      reorder(r.top, Math.min(r.bottom, rows.length - 1) - r.top + 1, r.top + dir)
+    },
+    /** Sürükleme (R67): `from` satırını `gap` aralığına bırakır (0 = en üst, `rows.length` = en alt; taşımadan önceki dizide). */
+    moveRow(from: number, gap: number) {
+      if (!store.canMove() || from >= rows.length) return
+      reorder(from, 1, gap > from ? gap - 1 : gap)
     },
     /** Space: boolean hücresini çevirir; listeli hücrede (select, ajax) listeyi açar, F2 gibi. */
     toggle() {

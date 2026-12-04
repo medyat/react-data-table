@@ -947,3 +947,64 @@ describe('R52: removeLock', () => {
     expect(rows().map((row) => row.code)).toEqual(['A', 'B'])
   })
 })
+
+describe('satır taşıma (R67)', () => {
+  const three = (): Line[] => [
+    { code: 'A', qty: 1, unit: null },
+    { code: 'B', qty: 2, unit: null },
+    { code: 'C', qty: 3, unit: null },
+  ]
+  function moving(reorder = true) {
+    const changes: SheetChange[] = []
+    let rows = three()
+    const onRowsChange = (next: Line[], change: SheetChange) => {
+      rows = next
+      changes.push(change)
+      store.sync({ rows, columns, onRowsChange, reorder })
+    }
+    const store = createSheetStore<Line>({ rows, columns, onRowsChange, reorder })
+    return { store, changes, codes: () => rows.map((r) => r.code) }
+  }
+
+  it('kapalıyken taşımaz ve ⌥⇧↑ tarayıcıya kalır', () => {
+    const { store, codes } = moving(false)
+    store.focus({ row: 1, col: 1 })
+    expect(applyIntent(store, { type: 'moveRows', dir: -1 }, { pageSize: 10 })).toBe(false)
+    store.moveRow(0, 3)
+    expect(codes()).toEqual(['A', 'B', 'C'])
+  })
+
+  it('seçim bir sıra kayar, seçim satırlarla gider; kenarda o yön kapalı', () => {
+    const { store, codes, changes } = moving()
+    store.focus({ row: 0, col: 1 })
+    store.focus({ row: 1, col: 1 }, true)
+    expect(store.canMoveRows(-1)).toBe(false)
+    store.moveRows(1)
+    expect(codes()).toEqual(['C', 'A', 'B'])
+    expect(store.range()).toMatchObject({ top: 1, bottom: 2 })
+    expect(changes.at(-1)?.kind).toBe('move')
+    expect(store.canMoveRows(1)).toBe(false)
+  })
+
+  it('sürükleme aralığa bırakır; kendi yeri bir şey değiştirmez; geri al / yinele sırayı döndürür', () => {
+    const { store, codes } = moving()
+    store.moveRow(0, 1)
+    expect(codes()).toEqual(['A', 'B', 'C'])
+    store.moveRow(0, 3)
+    expect(codes()).toEqual(['B', 'C', 'A'])
+    store.moveRow(2, 0)
+    expect(codes()).toEqual(['A', 'B', 'C'])
+    store.undo()
+    expect(codes()).toEqual(['B', 'C', 'A'])
+    store.undo()
+    expect(codes()).toEqual(['A', 'B', 'C'])
+    store.redo()
+    expect(codes()).toEqual(['B', 'C', 'A'])
+  })
+
+  it('⌥⇧↑ / ⌥⇧↓ taşıma niyetidir; ⌥ tek başına değil', () => {
+    expect(keyIntent(key('ArrowUp', { altKey: true, shiftKey: true }), mac)).toEqual({ type: 'moveRows', dir: -1 })
+    expect(keyIntent(key('ArrowDown', { altKey: true, shiftKey: true }), mac)).toEqual({ type: 'moveRows', dir: 1 })
+    expect(keyIntent(key('ArrowUp', { altKey: true }), mac)).toBeNull()
+  })
+})

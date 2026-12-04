@@ -912,3 +912,19 @@ eklenmez.
   açık kırmızı zemin, kırmızı köşe üçgeni ve balonla okunur; uyarıyla aynı ağırlıkta, yalnız rengi ayrı.
 - Yüksek karşıtlık modunda (forced-colors) kesikli çerçeve kalır: orada zemin rengi görünmez.
 
+## R67 · FormGrid'de satır taşıma (`reorder`, R21'i genişletir)
+
+- Sıranın anlam taşıdığı formlar için (Swors reçetesi: değişkenler yukarıdan aşağıya hesaplanır; belgedeki satır sırası).
+  Varsayılan kapalı; gösterimde (R41) yok. Vue'da FormGrid'de sürükleme yok (D22); gerekçe R21'deki gibi.
+- Üç yol, aynı depo işlemi (`store.moveRows` / `moveRow`, değişiklik türü `move`, tek geri al adımı satır kimliklerinin
+  önceki ve sonraki sırasını tutar):
+  - **Tutamak:** satır no sütununda, satırın üstündeyken görünür. Sürükleme @dnd-kit değil, hücre seçiminin
+    `startDragScroll`'u: kenarda kaydırma ve sanal satırlar zaten çalışıyor. Satır kalkar (gölge, üst katman) ve imleçle
+    gelir; aradaki satırlar bir satır boyu kayarak yer açar (150 ms), imleç her yerde tutma imleci. Yalnız hedefte çizgi
+    tutma hissi vermiyordu. Düzenlenen ızgarada satır boyu sabit olduğu için hedef sıra kaymadan hesaplanır.
+    Tutamak sekme durağı değil.
+  - **Klavye:** ⌥⇧↑ / ⌥⇧↓ seçimdeki dolu satırları bir sıra kaydırır, seçim onlarla gider (sütun taşımanın ⌥⇧←→'sıyla
+    aynı aile). Kapalıyken tuş tarayıcıya kalır.
+  - **Menü:** ⋯ ve sağ tıkta "Satırı yukarı / aşağı taşı", eklemenin altında; kenardaki satırda o yön pasif.
+- Paket sıra numarası üretmez: dizi yeni sırayla `onRowsChange`'e gider; `sq` gibi bir alan uygulamanındır.
+

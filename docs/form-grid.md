@@ -183,8 +183,9 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
   silinmez: ⋯ › Sil pasif ve nedeni ikinci satırda, ⌘⌫ nedeni durum çubuğunda söyler (R52).
 - **Silme:** ⋯ ve sağ tık menüsünde; seçili satırlar birlikte ("3 satırı sil"); seçim dışındaki satırın ⋯'u yalnız
   o satırı siler. Paketin öğesidir, `rowActions`'ın altında; geri al satırları yerine koyar.
-- **Sıra:** FormGrid'de sürükleme yok. Satır menüsü seçimin üstüne / altına boş satır ekler, çoğaltma seçimin altına
-  koyar; ızgaranın son boş satırı sona. Sırayı kaydetmek uygulamanın işi: `sq` tutmayan kaynakta yeniden yüklenince
+- **Sıra:** satır menüsü seçimin üstüne / altına boş satır ekler, çoğaltma seçimin altına koyar; ızgaranın son boş
+  satırı sona. `reorder` açıksa (varsayılan kapalı, R67) satır taşınır: satır başındaki tutamakla sürüklenir, ⌥⇧↑ / ⌥⇧↓
+  seçimi bir sıra kaydırır, ⋯ menüsünde Yukarı / Aşağı taşı; tek geri al adımı. Sırayı kaydetmek uygulamanın işi: `sq` tutmayan kaynakta yeniden yüklenince
   sunucunun sırası gelir.
 - **Boyut:** 1000 satır × 30 sütunda donmaz. Satırlar sanal (sabit satır yüksekliği), sütunlar değil; aktif hücre
   ve seçim satır dışı depoda, hücre yalnız kendi durumunu dinler; geri al değişiklik farkı tutar; kopyala, seçim

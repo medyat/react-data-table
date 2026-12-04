@@ -293,6 +293,11 @@ const REACT_ONLY_MESSAGES: Record<string, [string, string]> = {
   'sheet.menu.insertAbove.other': ['Insert {count} rows above', 'Üste {count} satır ekle'],
   'sheet.menu.insertBelow.one': ['Insert row below', 'Alta satır ekle'],
   'sheet.menu.insertBelow.other': ['Insert {count} rows below', 'Alta {count} satır ekle'],
+  'sheet.menu.moveUp.one': ['Move row up', 'Satırı yukarı taşı'],
+  'sheet.menu.moveUp.other': ['Move {count} rows up', '{count} satırı yukarı taşı'],
+  'sheet.menu.moveDown.one': ['Move row down', 'Satırı aşağı taşı'],
+  'sheet.menu.moveDown.other': ['Move {count} rows down', '{count} satırı aşağı taşı'],
+  'sheet.dragRow': ['Drag to move', 'Sürükleyerek taşıyın'],
   'sheet.menu.removeRows.one': ['Delete row', 'Satırı sil'],
   'sheet.menu.removeRows.other': ['Delete {count} rows', '{count} satırı sil'],
   // R6: sistem görünümü olmayan ekranda varsayılandan dönmenin tek yolu.

@@ -136,12 +136,10 @@ export function GridCell<Row extends object>({
         />
       ) : (
         <span className="dt-cell-content">
-          {row ? (
-            content(def, row, value, env, editable || showing)
-          ) : (
-            // Boş satıra yazınca satır doğar (form-grid.md §5); yazılamayan hücre bir şey vaat etmez.
-            editable && <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>
-          )}
+          {row
+            ? content(def, row, value, env, editable || showing)
+            : // Boş satıra yazınca satır doğar (form-grid.md §5); yazılamayan hücre bir şey vaat etmez.
+              editable && <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>}
         </span>
       )}
       {row && !edit && actions.length ? (
@@ -173,13 +171,7 @@ export function GutterMark({ mark, i18n }: { mark: 'changed' | 'new' | undefined
  * kilitliyse (`editable` fonksiyonu false) kilit ve "Düzenlenmez": aynı sütun başka satırda yazılır, boşluk "henüz
  * doldurulmadı" sanılmasın. Hiç yazılmayan sütun (`editable: false`) gösterimdir, boşu her zamanki gibi çizilir.
  */
-function content<Row extends object>(
-  def: ColumnDef<Row>,
-  row: Row,
-  value: unknown,
-  env: RenderEnv,
-  editable: boolean,
-) {
+function content<Row extends object>(def: ColumnDef<Row>, row: Row, value: unknown, env: RenderEnv, editable: boolean) {
   if (!isEmptyValue(value)) return renderCellContent(def, row, value, env)
   const hint = def.placeholder?.(row)
   if (hint) return <span className="dt-cell-placeholder">{hint}</span>

@@ -38,6 +38,50 @@
 .dt-gutter-no {
   margin-left: auto;
 }
+/* R67: satır tutamağı satırın üstündeyken ve sürüklerken görünür. */
+.dt-row-handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 22px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dt-radius-item);
+  background: none;
+  color: var(--dt-text-3);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+}
+.dt-row:hover .dt-row-handle,
+.dt-row.is-dragged .dt-row-handle {
+  opacity: 1;
+}
+.dt-row-handle:hover {
+  background: var(--dt-surface-3);
+  color: var(--dt-text);
+}
+/* Sürüklenen satır kalkık: gölgeli, öbürlerinin üstünde, imleçle gelir; aradakiler kayarak yer açar. */
+.dt-form-grid.is-reordering .dt-row {
+  transition: transform 150ms ease;
+}
+.dt-form-grid.is-reordering .dt-row.is-dragged {
+  z-index: 5;
+  transition: none;
+  box-shadow: var(--dt-shadow-pop);
+}
+.dt-form-grid .dt-row.is-dragged .dt-cell {
+  --dt-row-bg: var(--dt-surface);
+}
+/* Bırakana kadar her yerde tutma imleci; metin seçilmez. */
+:root.dt-row-grabbing,
+:root.dt-row-grabbing * {
+  cursor: grabbing !important;
+  user-select: none;
+}
 
 /* Hücreler (06 §5). Satır hover yok (Excel); zemin hücre durumundan. */
 .dt-sheet-grid .dt-row:hover {

@@ -2746,3 +2746,44 @@ describe('Satıra göre kilitli boş hücre', () => {
     expect(text(0, 3)).toBe('—')
   })
 })
+
+describe('Satır taşıma (R67)', () => {
+  type Row = { code: string }
+  function Harness({ reorder }: { reorder?: boolean }) {
+    const [rows, setRows] = useState<Row[]>([{ code: 'A' }, { code: 'B' }, { code: 'C' }])
+    return (
+      <DataTableProvider locale="tr-TR">
+        <FormGrid<Row>
+          label="Satırlar"
+          rows={rows}
+          columns={[{ id: 'code', type: 'string', header: 'Kod' }]}
+          onRowsChange={setRows}
+          reorder={reorder}
+        />
+      </DataTableProvider>
+    )
+  }
+  const codes = () =>
+    [0, 1, 2].map((i) => document.querySelector(`.dt-cell[data-row="${i}"][data-col="0"]`)!.textContent)
+
+  it('kapalıyken tutamak yok, ⌥⇧↓ taşımaz', async () => {
+    render(<Harness />)
+    await flush()
+    expect(document.querySelector('.dt-row-handle')).toBeNull()
+    const first = document.querySelector<HTMLElement>('.dt-cell[data-row="0"][data-col="0"]')!
+    fireEvent.pointerDown(first, { button: 0 })
+    fireEvent.keyDown(first, { key: 'ArrowDown', altKey: true, shiftKey: true })
+    await flush()
+    expect(codes()).toEqual(['A', 'B', 'C'])
+  })
+
+  it('açıkken dolu satırda tutamak var; ⌥⇧↓ satırı bir sıra aşağı taşır', async () => {
+    render(<Harness reorder />)
+    await flush()
+    expect(document.querySelectorAll('.dt-row-handle')).toHaveLength(3)
+    const first = document.querySelector<HTMLElement>('.dt-cell[data-row="0"][data-col="0"]')!
+    fireEvent.pointerDown(first, { button: 0 })
+    fireEvent.keyDown(first, { key: 'ArrowDown', altKey: true, shiftKey: true })
+    await waitFor(() => expect(codes()).toEqual(['B', 'A', 'C']))
+  })
+})
