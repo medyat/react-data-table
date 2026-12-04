@@ -172,7 +172,8 @@ Tek düzen; belgede de form içinde de aynı (POS tablosu için ayrı "gömülü
 
 ## 5. Satırlar
 
-- **Ekleme:** boş satıra yazmak satırı doğurur; `newRow(rows)` öbür hücreleri doldurur (yoksa boş). Yapıştırma
+- **Ekleme:** boş satıra yazmak satırı doğurur ("Yeni satır" yer tutucusu yalnız yazılabilen hücrede durur, kilitli
+  sütunda hücre boştur); `newRow(rows)` öbür hücreleri doldurur (yoksa boş). Yapıştırma
   alttan satır ekler.
 - **`maxRows`:** dolunca boş satır kaybolur; sınırı aşan yapıştırma fazla satırı almaz ve kaç satırın alınmadığını
   söyler. `minRows` yok: en az bir satır kuralı sunucunun hatasıdır, alanın altında yazar.
@@ -248,6 +249,10 @@ Vue 08'in sheet klavyesi geçerli; farklar:
 - Sütun kısayolu (`shortcut: 'F3'`, R59): satırın hangi hücresinde olunursa olunsun o sütunu düzenler; pencere kapanınca
   odak gelinen hücreye döner. Başlığın tooltip'inde yazar. F2, F5, F8, F11, F12 olamaz.
 - ⌘↵ (Windows Ctrl+Enter) aktif satırın satır penceresini açar; boş satırda yeni satır penceresi.
+- Kenardan çıkış (R64): son satırın son hücresinde Tab sayfanın sonraki alanına, ilk hücrede ⇧Tab öncekine geçer; son
+  satırda ↓ aynı formdaki sonraki ızgaraya, ilk satırda ↑ öncekine geçer (ızgaranın seçili hücresine, yoksa ilkine).
+  Ok tuşu ızgara dışında bir alana inmez; komşu ızgara yoksa imleç kalır. Yazılan hücre önce onaylanır, ⇧ok seçimi
+  büyütür, çıkmaz.
 - Enter düzenlemede onaylayıp alt hücreye iner, düzenleme yokken yalnız alt hücreye geçer.
 - `select`, `ajax` ve `date` editöründe liste / takvim açıkken Enter önce ona gider; listeden ya da takvimden seçmek
   hücreyi onaylar ve imleç hücrede kalır (seçim bir karardır, sonraki hücreyi kullanıcı seçer). Tab her zaman onaylar;

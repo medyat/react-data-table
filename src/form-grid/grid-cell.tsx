@@ -139,8 +139,8 @@ export function GridCell<Row extends object>({
           {row ? (
             content(def, row, value, env)
           ) : (
-            // Boş satıra yazınca satır doğar (form-grid.md §5).
-            <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>
+            // Boş satıra yazınca satır doğar (form-grid.md §5); yazılamayan hücre bir şey vaat etmez.
+            editable && <span className="dt-cell-placeholder">{env.i18n.t('sheet.newRow')}</span>
           )}
         </span>
       )}

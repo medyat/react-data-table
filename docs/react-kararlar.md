@@ -876,3 +876,23 @@ eklenmez.
   renkle değil başlıkla okunur.
 - Palet yeni değil, seçenek rozetlerinin `Tone`'u: açık/koyu tema ve token'lar hazır, uygulama renk tanımlamaz.
 - Vue'da karşılığı yok.
+
+## R63 · Odaksız ızgaranın seçimi
+
+- Bir formda birkaç FormGrid olunca her biri seçili hücresini mavi çiziyordu; kullanıcı hangisine yazdığını
+  göremiyordu. Odak ızgarada değilken kök `is-inactive` alır: seçim yerinde kalır (dönünce imlecin yeri görünür) ama
+  gri çerçeveli ve zeminsizdir, doldurma tutamacı gizlenir. Excel'in pasif seçimi gibi.
+- Odak CSS `:focus-within` ile değil React `onFocus`/`onBlur` ile tutulur: hücrenin açılır listesi portalda çizilir,
+  DOM'da ızgaranın dışındadır; React olayı portaldan kabardığı için liste açıkken ızgara etkin kalır.
+- Vue'da karşılığı yok.
+
+## R64 · Izgaranın kenarından klavyeyle çıkış
+
+- Bir formda birkaç FormGrid varken Tab son hücrede duruyordu: klavyeyle ızgaradan çıkılamıyordu (klavye tuzağı),
+  kullanıcı sonraki tabloya fareyle geçiyordu.
+- Son satırın son hücresinde Tab, ilk hücrede ⇧Tab sayfanın Tab sırasında sonraki / önceki alana geçer (açık pencere
+  varsa onun içinde kalır). Son satırda ↓, ilk satırda ↑ yalnız aynı formdaki (form yoksa aynı penceredeki) komşu
+  ızgaranın giriş hücresine geçer (R61); düğmeye ya da metin alanına ok tuşuyla inilmez, komşu yoksa imleç kalır.
+  Yazılan hücre önce onaylanır; ⇧ok seçimi büyütür, çıkmaz. Kod `form-grid/leave-grid.ts`.
+- Vue'da karşılığı yok.
+

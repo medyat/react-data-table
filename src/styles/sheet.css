@@ -164,6 +164,15 @@
     inset 0 calc(var(--dt-sel-t) * 1px) 0 0 var(--dt-accent),
     inset 0 calc(var(--dt-sel-b) * -1px) 0 0 var(--dt-accent-text);
 }
+/* R63: odak başka yerdeyken seçim yerinde kalır ama gri ve zeminsiz; tutamaç gizli. Mavi yalnız yazılan ızgarada. */
+.dt-sheet-grid.is-inactive .dt-cell[data-col]:is(.is-selected, .is-active) {
+  --dt-row-bg: var(--dt-surface);
+  --dt-accent: var(--dt-line-3);
+  --dt-accent-text: var(--dt-line-3);
+}
+.dt-sheet-grid.is-inactive .dt-fill-handle {
+  display: none;
+}
 .dt-sheet-grid .dt-cell[data-col].is-edge-l {
   --dt-sel-l: 1.5;
 }

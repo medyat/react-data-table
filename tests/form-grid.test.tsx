@@ -2582,3 +2582,130 @@ describe('Tab sırası (R61)', () => {
     expect(cell(0, 0).classList.contains('is-active')).toBe(true)
   })
 })
+
+describe('Odaksız ızgaranın seçimi (R63)', () => {
+  it('odak başka ızgaraya geçince ilki pasifleşir', async () => {
+    render(
+      <>
+        <Harness onChange={() => {}} />
+        <Harness onChange={() => {}} />
+      </>,
+    )
+    await flush()
+    const [first, second] = screen.getAllByRole('grid') as [HTMLElement, HTMLElement]
+    const firstCell = within(first).getAllByRole('gridcell')[0]!
+    expect(first.classList.contains('is-inactive')).toBe(true)
+
+    fireEvent.focus(firstCell)
+    await flush()
+    expect(first.classList.contains('is-inactive')).toBe(false)
+    expect(second.classList.contains('is-inactive')).toBe(true)
+
+    fireEvent.blur(firstCell)
+    fireEvent.focus(within(second).getAllByRole('gridcell')[0]!)
+    await flush()
+    expect(first.classList.contains('is-inactive')).toBe(true)
+    expect(second.classList.contains('is-inactive')).toBe(false)
+  })
+
+  it('portalda çizilen düzenleyiciye geçen odak ızgarayı etkin bırakır', async () => {
+    await openGrid()
+    fireEvent.focus(cell(0, 4))
+    fireEvent.pointerDown(cell(0, 4), { button: 0 })
+    fireEvent.keyDown(cell(0, 4), { key: 'İ' })
+    await flush()
+    const box = document.querySelector<HTMLTextAreaElement>('.dt-text-pop textarea')!
+    expect(box.closest('[role="grid"]')).toBeNull()
+    fireEvent.blur(cell(0, 4))
+    fireEvent.focus(box)
+    await flush()
+    expect(screen.getByRole('grid').classList.contains('is-inactive')).toBe(false)
+  })
+})
+
+describe('Kenardan çıkış (R64)', () => {
+  function Three() {
+    return (
+      <DataTableProvider locale="tr-TR">
+        <form>
+          <FormGrid
+            label="Bir"
+            rows={[{ code: 'A' }]}
+            columns={[{ id: 'code', type: 'string', header: 'Kod' }]}
+            onRowsChange={() => {}}
+            getRowId={(r) => r.code}
+          />
+          <FormGrid
+            label="İki"
+            rows={[{ code: 'B' }]}
+            columns={[{ id: 'code', type: 'string', header: 'Kod' }]}
+            onRowsChange={() => {}}
+            getRowId={(r) => r.code}
+          />
+          <button type="submit">Kaydet</button>
+        </form>
+      </DataTableProvider>
+    )
+  }
+  const grid = (name: string) => screen.getByRole('grid', { name })
+  const at = (name: string, row: number) =>
+    grid(name).querySelector<HTMLElement>(`.dt-cell[data-row="${row}"][data-col="0"]`)!
+
+  it('son satırda ↓ sonraki ızgaraya, ilk satırda ↑ öncekine geçer; ortada ızgarada kalır', async () => {
+    render(<Three />)
+    await flush()
+    at('Bir', 0).focus()
+    await flush()
+    fireEvent.keyDown(at('Bir', 0), { key: 'ArrowDown' })
+    await flush()
+    expect(document.activeElement).toBe(at('Bir', 1))
+    fireEvent.keyDown(at('Bir', 1), { key: 'ArrowDown' })
+    await flush()
+    expect(grid('İki').contains(document.activeElement)).toBe(true)
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    await flush()
+    expect(grid('Bir').contains(document.activeElement)).toBe(true)
+  })
+
+  it('son hücrede Tab sonraki alana, ilk hücrede ⇧Tab öncekine geçer; son ızgaradan ok tuşu düğmeye inmez', async () => {
+    render(<Three />)
+    await flush()
+    at('İki', 1).focus()
+    await flush()
+    fireEvent.keyDown(at('İki', 1), { key: 'ArrowDown' })
+    await flush()
+    expect(document.activeElement).toBe(at('İki', 1))
+    fireEvent.keyDown(at('İki', 1), { key: 'Tab' })
+    await flush()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Kaydet' }))
+    fireEvent.pointerDown(at('İki', 0), { button: 0 })
+    at('İki', 0).focus()
+    await flush()
+    expect(at('İki', 0).classList.contains('is-active')).toBe(true)
+    fireEvent.keyDown(at('İki', 0), { key: 'Tab', shiftKey: true })
+    await flush()
+    expect(grid('Bir').contains(document.activeElement)).toBe(true)
+  })
+})
+
+describe('Boş satırın yer tutucusu', () => {
+  it('yalnız yazılabilen hücrede "Yeni satır" yazar; kilitli sütunda boş kalır', async () => {
+    render(
+      <DataTableProvider locale="tr-TR">
+        <FormGrid
+          label="Satırlar"
+          rows={[]}
+          columns={[
+            { id: 'code', type: 'string', header: 'Kod' },
+            { id: 'result', type: 'string', header: 'Sonuç', editable: false },
+          ]}
+          onRowsChange={() => {}}
+        />
+      </DataTableProvider>,
+    )
+    await flush()
+    const blank = (col: number) => document.querySelector(`.dt-row.is-blank .dt-cell[data-col="${col}"]`)!
+    expect(blank(0).textContent).toBe('Yeni satır')
+    expect(blank(1).textContent).toBe('')
+  })
+})

@@ -49,6 +49,7 @@ import { FindBar, useFind } from './find'
 import { useSheetClipboard } from './use-sheet-clipboard'
 import { GridCell, GutterMark } from './grid-cell'
 import { removeCount, SelectionRowMenu, SelectionSummary } from './grid-parts'
+import { arrowOut, tabOut } from './leave-grid'
 import { RowDialog } from './row-dialog'
 import { startDragScroll } from '../core/sheet/drag-scroll'
 import { ScrollBar, useHorizontalScroll } from '../core/sheet/h-scroll'
@@ -164,6 +165,8 @@ export function SheetGrid<Row extends object>({
   const shown = layout.columns
   const defs = shown.map((c) => c.def as ColumnDef<Row>)
   const [ownLabels] = useState(() => new RemoteLabels())
+  // R63: odak bu ızgarada mı. React olayı portaldan da kabarır: hücrenin açılır listesi ızgaranın içinde sayılır.
+  const [focused, setFocused] = useState(false)
   const labels = externalLabels ?? ownLabels
   store.sync({
     rows,
@@ -662,6 +665,27 @@ export function SheetGrid<Row extends object>({
       goToError(intent.dir)
       return
     }
+    // R64: kenarda Tab ve ok ızgaradan çıkar; yazılan hücre önce onaylanır. Seçimi genişleten ⇧ok çıkmaz.
+    const at = store.active()
+    const exit =
+      intent.type === 'tab'
+        ? { tab: true, back: intent.back }
+        : intent.type === 'commit' && (intent.then === 'tab' || intent.then === 'back')
+          ? { tab: true, back: intent.then === 'back' }
+          : intent.type === 'move' && !intent.extend && (intent.dir === 'down' || intent.dir === 'up')
+            ? { tab: false, back: intent.dir === 'up' }
+            : null
+    if (at && exit && root.current) {
+      const first = at.row === 0 && (!exit.tab || at.col === 0)
+      const last = at.row === store.rowCount() - 1 && (!exit.tab || at.col === shown.length - 1)
+      if (exit.back ? first : last) {
+        if (ed) store.commit()
+        if ((exit.tab ? tabOut : arrowOut)(root.current, exit.back)) {
+          e.preventDefault()
+          return
+        }
+      }
+    }
     const pageSize = Math.max(1, Math.floor((window.innerHeight - metrics.head - metrics.foot) / (metrics.row + 1)) - 1)
     // ⌘⌫ kilitli satırda (R52) bir şey yapmaz; nedeni durum çubuğunda söylenir.
     if (intent.type === 'removeRows') setNotice(store.removeBlocked())
@@ -766,6 +790,7 @@ export function SheetGrid<Row extends object>({
     rowHeight === 'auto' && 'is-auto-height',
     !frame && 'is-frameless',
     fill && 'is-fill',
+    !focused && 'is-inactive',
   ]
   return (
     <>
@@ -789,9 +814,12 @@ export function SheetGrid<Row extends object>({
         onPointerDown={onPointerDown}
         // R61: Tab'la gelen odak seçili hücre yoksa o hücreyi etkin yapar; oklar ve yazma oradan başlar.
         onFocus={(e) => {
+          setFocused(true)
           const pos = !store.active() && posOf(e.target)
           if (pos) store.focus(pos)
         }}
+        // Odak ızgaranın içinde yer değiştirirken blur'u focus izler; aynı çizimde birleşir, soluklaşma görünmez.
+        onBlur={() => setFocused(false)}
         onPointerOver={onPointerOver}
         onKeyDown={onKeyDown}
         onDoubleClick={onDoubleClick}
