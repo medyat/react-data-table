@@ -22,6 +22,7 @@ import {
 } from '@tanstack/react-table'
 import { useLayoutEffect, useState } from 'react'
 import type { ColumnDef } from '../../types/columns'
+import type { Tone } from '../../types/core'
 import type { ColumnLayout } from '../../types/query'
 import { actionsReserved, actionsWidth, ACTIONS_MIN_TEXT, defaultTrack, type Track } from '../cells/specs'
 import { groupPath } from './column-name'
@@ -68,6 +69,8 @@ export interface HeaderGroupCell<Row extends object = object> {
   pin: LayoutColumn<Row> | null
   /** Sabit bölgenin kayan alana bakan kenarında: gölgeyi taşır. */
   edge: boolean
+  /** İlk yaprağın tonu (`ColumnDef.tone`). */
+  tone?: Tone
 }
 
 /** Columns dialog'unun satırı (05 §5, D45): tüm sütunlar ekran sırasıyla. */
@@ -274,6 +277,7 @@ export function useColumnLayout<Row extends object>(options: ColumnLayoutOptions
               edge:
                 (r.family === 'start' && r.layout[from + h.colSpan - 1]!.pinEdge) ||
                 (r.family === 'end' && r.layout[from]!.pinEdge),
+              tone: r.layout[from]!.def.tone,
             })
           from += h.colSpan
         }

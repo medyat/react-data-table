@@ -216,6 +216,14 @@
   left: var(--dt-cell-x);
   border-bottom: 1px solid var(--dt-line);
 }
+/* Sütun tonu (`tone`): zemin rozet zemininin yarısı kadar boyanır, aile ayrılır ama başlık bağırmaz; grup adı tonun
+   yazı renginde. */
+.dt-head-cell.is-toned {
+  --dt-row-bg: color-mix(in srgb, var(--dt-tone-bg) 50%, var(--dt-head-bg, var(--dt-surface-2)));
+}
+.dt-head-cell.dt-head-group.is-toned {
+  color: var(--dt-tone-fg);
+}
 .dt-head-group-text {
   overflow: hidden;
   white-space: nowrap;

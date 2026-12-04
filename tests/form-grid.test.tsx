@@ -71,6 +71,20 @@ describe('FormGrid iskeleti', () => {
     // Başlıkta sütun menüsü yok: formun sütunu gizlenmez, taşınmaz.
     expect(grid.querySelector('.dt-head-menu')).toBeNull()
   })
+  it('tone: grup ve yaprak başlığı sütunun tonunu taşır, gövde boyanmaz', async () => {
+    const toned: Array<ColumnDef<Line>> = [
+      columns[0]!,
+      { id: 'qty', header: 'Miktar', type: 'decimal', group: 'Vergi', tone: 'amber' },
+      { id: 'gift', header: 'Promosyon', type: 'boolean', group: 'Vergi', tone: 'amber' },
+    ]
+    render(<FormGrid label="Satırlar" rows={initial} columns={toned} onRowsChange={() => {}} />)
+    await flush()
+    const grid = screen.getByRole('grid', { name: 'Satırlar' })
+    expect(grid.querySelector('.dt-head-group')!.classList).toContain('dt-tone-amber')
+    expect(grid.querySelector('.dt-head-cell[data-col="qty"]')!.classList).toContain('dt-tone-amber')
+    expect(grid.querySelector('.dt-head-cell[data-col="code"]')!.className).not.toContain('dt-tone')
+    expect(cell(0, 1).className).not.toContain('dt-tone')
+  })
   it('when: false sütun çizilmez (yetki, listedeki gibi)', async () => {
     render(
       <FormGrid

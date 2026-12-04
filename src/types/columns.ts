@@ -182,6 +182,9 @@ export interface BaseColumn<Row, V = unknown> {
    *  grup başlığı altında çizilir; taşıma ya da sabitleme araya girerse grup bölünür. Izgara dışında (filtre, Sütunlar,
    *  satır penceresi, Excel) sütun tam adıyla görünür: "İndirim · Oran". */
   group?: string | string[]
+  /** Başlık tonu: yaprak başlığının zemini hafifçe boyanır, grubun adı da ilk yaprağın tonunu alır. Gövde boyanmaz.
+   *  Etkisine göre ayrılan sütun aileleri için (vergi grupları). */
+  tone?: Tone
   /** Sütun açıklaması: header tooltip'inde ad altında ikinci satır, Columns dialog'unda ad altında; hücrede gösterilmez. */
   description?: string
   /** Hesaplanan değer. Verilirse `fields` ile sunucudan istenecek alanlar bildirilir. */

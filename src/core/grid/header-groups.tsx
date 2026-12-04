@@ -18,6 +18,7 @@ export function HeaderGroups<Row extends object>({
       const cls = ['dt-head-cell', 'dt-head-group']
       if (g.pin) cls.push(g.pin.pinned === 'start' ? 'is-pinned-start' : 'is-pinned-end')
       if (g.edge) cls.push('is-pin-edge')
+      if (g.tone) cls.push('is-toned', `dt-tone-${g.tone}`)
       const style: CSSProperties = {
         gridRow: level + 1,
         gridColumn: `${lead + g.from + 1} / span ${g.span}`,

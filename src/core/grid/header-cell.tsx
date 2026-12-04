@@ -136,6 +136,7 @@ export function HeaderCell<Row extends object>({
     // Grupsuz sabit sütun üstteki grup satırını da kaplar: kayan grup başlığı altından görünmez (grid.css).
     column.pinned && def.group === undefined && 'is-ungrouped',
     resizing >= 0 && 'is-resizing',
+    def.tone && `is-toned dt-tone-${def.tone}`,
     menuOpen && 'is-menu-open',
     // ⋯ yoksa (FormGrid) etiket ona yer açmak için kaymaz.
     menu && 'has-menu',

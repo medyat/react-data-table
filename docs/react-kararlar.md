@@ -867,3 +867,12 @@ eklenmez.
   etkin yapar; oklar ve yazma oradan başlar.
 - Vue'da karşılığı yok.
 
+
+## R62 · Sütun tonu: `tone`
+
+- Ek vergi sütunları hesaptaki etkisine göre üç ailedir (KDV matrahına eklenir, tutara eklenir, kesinti); tasarım
+  aileyi başlığın renginden ayırır. `ColumnDef.tone` yaprak başlığına ve ilk yaprağı o tonda olan grup hücresine
+  `dt-tone-<ton>` verir: zemin rozet zemininin yarısı, grup adı tonun yazı renginde. Gövde boyanmaz: hücre değeri
+  renkle değil başlıkla okunur.
+- Palet yeni değil, seçenek rozetlerinin `Tone`'u: açık/koyu tema ve token'lar hazır, uygulama renk tanımlamaz.
+- Vue'da karşılığı yok.

@@ -112,6 +112,7 @@ Her biri bir panodan çıktı; pano yoksa alan da yok.
 | `placeholder` | `(row) => string \| null` | Boş hücrede başka yerden gelen değer soluk yazılır, değer olmaz: talebin İhtiyaç tarihi (T1a). |
 | `onChange` | `(row, value, { option, rows }) => Partial<Row> \| void` | Aynı satıra yazma: tek çekimde Taksitle aktarım kapanır (G1a), Ürün seçilince Ad ve Birim dolar (1b). `option` seçilen seçenektir; `ajax`'ta aramanın döndürdüğü nesne, ek alanlarıyla (ürünün birimi). Yazılanlar aynı geri al adımına girer; onların `onChange`'i çağrılmaz. |
 | `group` | `string \| string[]` | İç içe başlık: İndirim → Oran \| Tutar, ek vergiler grup → vergi → Oran \| Tutar, İhracat (F1a, F1b, F3a). FormGrid ve liste tablosu ortak (F5). |
+| `tone` | `Tone` | Başlık tonu: yaprak başlığının zemini hafifçe boyanır, grubun adı ilk yaprağın tonunda; gövde boyanmaz. Etkisine göre ayrılan aileler (ek vergi grupları). Palet seçenek rozetlerininki (R62). |
 | `display` (`boolean`) | `'text' \| 'switch'` | POS'ta anahtar görünümü (G1a). |
 | `display` (`select`) | `'badge' \| 'text'` | Taksit düz yazılır, rozet değil (Swors POS, R38). |
 
