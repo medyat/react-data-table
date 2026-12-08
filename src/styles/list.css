@@ -550,8 +550,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--dt-space-sm);
-  height: var(--dt-control-h);
-  padding: 0 12px 0 10px;
+  height: var(--dt-control-h-xs);
+  padding: 0 10px 0 8px;
   border: 0;
   border-radius: var(--dt-radius-inner);
   background: transparent;
@@ -576,7 +576,7 @@
 }
 .dt-bulk-btn.dt-bulk-more,
 .dt-bulk-btn.dt-bulk-icon {
-  width: var(--dt-control-h);
+  width: var(--dt-control-h-xs);
   padding: 0;
   justify-content: center;
 }

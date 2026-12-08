@@ -937,3 +937,9 @@ eklenmez.
   arası `--dt-space-sm` (8), ikon 16 (`--dt-icon` − 2, yoğunlukla ölçeklenir). Menü dolgusu 4, ayraç kenardan kenara. Yeni token yok: değerler var olanlardan türer.
 - Menü yazısı kadar geniş, en az 176 (14 px yazıda). Satır menüsünün üst sınırı eski sabit genişlik: kilit gerekçesi
   gibi uzun ikinci satır orada kırılır. Pano sağ tık menüsü (`.dt-grid-menu`) kısayol sütunu hizalı kalsın diye sabit.
+
+## R69 · Seçim çubuğunun düğmeleri 28
+
+- Yüzen seçim çubuğunun düğmeleri denetim yüksekliğindeydi (36), çubuk 48 boyunda iri duruyordu. Düğme
+  `--dt-control-h-xs` (28), yan boşluk 8 / 10; ikon düğmeleri (⋯, ×) 28 kare. Yazı ve çubuğun dolgusu aynı.
+- Telefon çubuğu (`is-phone`, 44) dokunma hedefi olduğu için değişmez. Yeni token yok.
