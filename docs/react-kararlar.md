@@ -928,3 +928,12 @@ eklenmez.
   - **Menü:** ⋯ ve sağ tıkta "Satırı yukarı / aşağı taşı", eklemenin altında; kenardaki satırda o yön pasif.
 - Paket sıra numarası üretmez: dizi yeni sırayla `onRowsChange`'e gider; `sq` gibi bir alan uygulamanındır.
 
+
+## R68 · Menü ölçüsü uygulamanın menüsüyle aynı
+
+- Vue'da menü öğesi denetim yüksekliğinde (36) ve satır menüsü sabit genişlikteydi (268 × yazı / 13). Swors'ta
+  tablonun ⋯ menüsü yanındaki uygulama menüsünden (shadcn DropdownMenu) iri ve geniş duruyordu; ikisi tek ölçüde buluştu.
+- Menü ve açılır liste öğesi (`.dt-menu-item`, `.dt-pop-item`): yükseklik `--dt-control-h-sm` (32), yan boşluk ve ikon
+  arası `--dt-space-sm` (8), ikon 16 (`--dt-icon` − 2, yoğunlukla ölçeklenir). Menü dolgusu 4, ayraç kenardan kenara. Yeni token yok: değerler var olanlardan türer.
+- Menü yazısı kadar geniş, en az 176 (14 px yazıda). Satır menüsünün üst sınırı eski sabit genişlik: kilit gerekçesi
+  gibi uzun ikinci satır orada kırılır. Pano sağ tık menüsü (`.dt-grid-menu`) kısayol sütunu hizalı kalsın diye sabit.

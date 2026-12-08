@@ -762,8 +762,10 @@
   background: var(--dt-line-2);
   color: var(--dt-text);
 }
+/* Satır menüsü yazısı kadar geniş (R68); kilit gerekçesi gibi uzun ikinci satır eski sabit genişlikte kırılır. */
 .dt-row-menu {
-  width: calc(268 * var(--dt-ui-fs) / 13);
+  width: max-content;
+  max-width: calc(268 * var(--dt-ui-fs) / 13);
 }
 /* İki satırlı öğe (Sil ve kilidin nedeni): metin kenarlara yapışmasın, ikon ve kısayol başlığın satırında dursun;
    ortalansalar iki satırın arasında boşta kalırlar. Boşluk liste menüsünün iki satırlı öğesiyle (.dt-item-lines) aynı. */

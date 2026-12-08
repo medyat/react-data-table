@@ -321,16 +321,19 @@
   z-index: 40;
   outline: none;
 }
+/* Menü ve liste öğesi uygulamanın (shadcn DropdownMenu) menüsüyle aynı ölçüde (R68): öğe 32, yan boşluk ve ikon arası
+   8, menü dolgusu 4, en az 176 (14 px'te); yazı uzadıkça menü genişler. */
 .dt-menu {
-  min-width: calc(220 * var(--dt-ui-fs) / 13);
+  padding: calc(var(--dt-pop-pad) - 2px);
+  min-width: calc(176 * var(--dt-ui-fs) / 14);
 }
 .dt-menu-item,
 .dt-pop-item {
   display: flex;
   align-items: center;
-  gap: var(--dt-space);
-  min-height: var(--dt-control-h);
-  padding: 0 var(--dt-item-x);
+  gap: var(--dt-space-sm);
+  min-height: var(--dt-control-h-sm);
+  padding: 0 var(--dt-space-sm);
   border: 0;
   border-radius: var(--dt-radius-item);
   background: transparent;
@@ -431,6 +434,10 @@
   height: 1px;
   margin: 4px 0;
   background: var(--dt-line);
+}
+/* Menüde ayraç kenardan kenara, uygulamanın menüsündeki gibi (R68). */
+.dt-menu .dt-menu-sep {
+  margin-inline: calc(2px - var(--dt-pop-pad));
 }
 .dt-menu-label,
 .dt-pop-label {
@@ -728,4 +735,10 @@
 [class*='dt-'] svg[width='22'] {
   width: calc(var(--dt-icon) + 6px);
   height: calc(var(--dt-icon) + 6px);
+}
+/* Menü ikonu uygulamanın menüsündeki gibi yazıyla aynı boyda (R68): ölçek kuralından sonra gelmeli, aynı özgüllükte. */
+.dt-menu-item svg[width='16'],
+.dt-pop-item svg[width='16'] {
+  width: calc(var(--dt-icon) - 2px);
+  height: calc(var(--dt-icon) - 2px);
 }
