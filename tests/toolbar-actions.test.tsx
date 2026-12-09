@@ -28,6 +28,30 @@ beforeAll(mockLayout)
 afterEach(cleanup)
 
 describe('araç çubuğu eylemleri (R25)', () => {
+  // Ara boşluk kalan yeri doldurur; onu "dolu" saymak yazıyı gizler, gizleyince boşluk büyür ve düğme simgede kalırdı.
+  it('ara boşluğu sabit genişliğe saymaz: yer varken birincil yazısıyla durur', async () => {
+    const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains('dt-toolbar-spacer') ? 800 : width.get!.call(this)
+      },
+    })
+    try {
+      render(
+        <DataTableProvider>
+          <Harness primary={{ label: 'New row', icon: PlusIcon, run: () => {} }} />
+        </DataTableProvider>,
+      )
+      await flush()
+      const button = screen.getByRole('button', { name: 'New row' })
+      expect(button.classList).not.toContain('dt-btn-icon')
+      expect(button.textContent).toBe('New row')
+    } finally {
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width)
+    }
+  })
+
   it('birincil ve ikincil düğmedir; menu olan yalnızca ⋯ içinde, aç/kapa işaretli', async () => {
     const add = vi.fn()
     const load = vi.fn()

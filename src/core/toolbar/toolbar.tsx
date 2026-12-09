@@ -73,7 +73,10 @@ export function Toolbar({
       const available = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
       const items = [...el.children].filter((c) => c !== m) as HTMLElement[]
       const end = el.querySelector<HTMLElement>('.dt-toolbar-side.is-end')
-      const outside = items.filter((c) => c !== end).reduce((sum, c) => sum + c.offsetWidth, 0)
+      // Ara boşluk kalan yeri doldurur, sabit değildir: sayılırsa boş yer dolu görünür ve birincil simgede kalır.
+      const outside = items
+        .filter((c) => c !== end && !c.classList.contains('dt-toolbar-spacer'))
+        .reduce((sum, c) => sum + c.offsetWidth, 0)
       const inEnd = end ? ([...end.children] as HTMLElement[]).filter((c) => !c.dataset.dtAction) : []
       const fixed =
         outside +
