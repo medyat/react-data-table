@@ -382,6 +382,10 @@
 .dt-menu-item.is-destructive[data-highlighted] .dt-menu-kbd {
   color: var(--dt-on-danger);
 }
+/* Art arda iki yıkıcı öğenin (İptal et, Sil) zemini birleşmesin (R70). */
+.dt-menu-item.is-destructive + .dt-menu-item.is-destructive {
+  margin-top: 4px;
+}
 /* Pasif yıkıcı öğe (kilitli satırın Sil'i, R52) öteki pasif öğeler gibi soluk: kırmızı zemin "basılabilir" derdi. */
 .dt-menu-item.is-destructive[data-disabled],
 .dt-menu-item.is-destructive[data-disabled] .dt-menu-icon,

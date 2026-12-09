@@ -944,6 +944,12 @@ eklenmez.
   `--dt-control-h-xs` (28), yan boşluk 8 / 10; ikon düğmeleri (⋯, ×) 28 kare. Yazı ve çubuğun dolgusu aynı.
 - Telefon çubuğu (`is-phone`, 44) dokunma hedefi olduğu için değişmez. Yeni token yok.
 
+## R70 · Art arda yıkıcı menü öğeleri ayrık
+
+- Yıkıcı öğenin zemini her zaman açık kırmızı; iki yıkıcı öğe (İptal et, Sil) alt alta gelince zeminleri tek blok
+  gibi birleşiyordu. Yıkıcı öğeden hemen sonra gelen yıkıcı öğe 4 px aşağıda başlar; öteki öğelerin aralığı aynı.
+  Swors'un DropdownMenu'sü aynı kuralı kullanır.
+
 ## R71 · Sağda uygulamanın kendi bölümü (`--dt-inset-right`)
 
 Uygulama ekranın sağına kendi bölümünü koyabilir (Swors'ta asistan paneli). Paketin ekrana göre konumlanan
