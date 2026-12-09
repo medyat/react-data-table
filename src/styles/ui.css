@@ -552,9 +552,11 @@
 /* Dialog (02 §6 handoff, shadcn Dialog'una yaklaştırıldı): 460, dolgu 20, --dt-radius-dialog, ince çerçeve + gölge;
    arkada karartılmış ve bulanık sayfa (karartma token'dır, shadcn köprüsünde shadcn'inki). Başlık 16/500, gövde 13
    text-2. */
+/* --dt-inset-right (R71): uygulamanın sağda kendi bölümü varsa (asistan paneli) katmanlar o kadar soldan ölçülür. */
 .dt-scrim {
   position: fixed;
   inset: 0;
+  right: var(--dt-inset-right, 0px);
   background: var(--dt-scrim);
   z-index: 50;
 }
@@ -566,9 +568,9 @@
 .dt-dialog {
   position: fixed;
   top: 50%;
-  left: 50%;
+  left: calc((100% - var(--dt-inset-right, 0px)) / 2);
   width: calc(460 * var(--dt-ui-fs) / 13);
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 32px - var(--dt-inset-right, 0px));
   padding: 20px;
   border-radius: var(--dt-radius-dialog);
   background: var(--dt-surface);

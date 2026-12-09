@@ -943,3 +943,11 @@ eklenmez.
 - Yüzen seçim çubuğunun düğmeleri denetim yüksekliğindeydi (36), çubuk 48 boyunda iri duruyordu. Düğme
   `--dt-control-h-xs` (28), yan boşluk 8 / 10; ikon düğmeleri (⋯, ×) 28 kare. Yazı ve çubuğun dolgusu aynı.
 - Telefon çubuğu (`is-phone`, 44) dokunma hedefi olduğu için değişmez. Yeni token yok.
+
+## R71 · Sağda uygulamanın kendi bölümü (`--dt-inset-right`)
+
+Uygulama ekranın sağına kendi bölümünü koyabilir (Swors'ta asistan paneli). Paketin ekrana göre konumlanan
+katmanları, yani dialog karartması, dialog ve telefondaki alt sayfa, sağ kenarı ve ortayı `--dt-inset-right`'a
+göre hesaplar. Varsayılan 0; değişkeni uygulama verir (Swors: `--dt-inset-right: var(--assistant-w)`). Değişken
+`tokens.css`'te değil, kuralın içinde varsayılanıyla durur: tasarım token'ı değil, sayfa yerleşimidir. Tetikleyiciye
+bağlı tooltip ve hücre balonları zaten tetikleyicinin yanında açıldığı için değişmez.
