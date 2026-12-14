@@ -1,5 +1,5 @@
 // Tablonun durumu ve mantığı (R3, R5). Ekranın başka yerleri de buradan okur; `<DataTable table={…} />` çizer.
-import { useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { useColumnLayout } from '../core/columns/use-column-layout'
 import { readPath } from '../core/columns/read-path'
 import { usePreferences } from '../core/preferences/use-preferences'
@@ -129,8 +129,13 @@ export function useDataTable<Row extends object>(options: UseDataTableOptions<Ro
    * `changed`: varsayılandan farklı alanlar. `defaultId` yalnızca bu değişimle birlikte değişen varsayılan görünüm için.
    * Sayfa boyutu değişimden önceki tercihle karşılaştırılır: tercihi kalıcı saklamayan uygulamada yalnızca adreste yaşar.
    */
+  // Aynı olayda ardışık çağrılar (görünüm seç, üstüne süzgeç ekle) bu render'ın `state`'ini görür: ikincisi ilkinin
+  // sonucuna kurulur, yoksa ilkini ezer. Yeni render yeni `state` nesnesi üretir, bekleyen sonuç kendiliğinden geçersizleşir.
+  const pending = useRef<{ base: TableState; next: TableState } | null>(null)
   const update = (patch: Partial<TableState>, defaultId = views.defaultId) => {
-    const next = { ...state, ...patch }
+    const base = pending.current?.base === state ? pending.current.next : state
+    const next = { ...base, ...patch }
+    pending.current = { base: state, next }
     setInner(next)
     const stored = resolve(views.all.find((v) => v.id === next.view)?.state ?? {})
     const changed: Partial<TableState> = {

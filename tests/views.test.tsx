@@ -486,3 +486,50 @@ describe('Display › Reset ve controlled görünüm (R5)', () => {
     expect(trigger().textContent).not.toContain('Edited')
   })
 })
+
+describe('aynı olayda ardışık değişiklik', () => {
+  // Uygulama bir tıklamada görünümü seçip üstüne süzgeç ekleyebilir: ikinci çağrı ilkinin üstüne kurulur, onu silmez.
+  const extra = { column: 'product', op: 'eq', value: 'Pump' } as const
+  function Grab({ options }: { options?: Partial<UseDataTableOptions<Order>> }) {
+    const table = useDataTable({ id: 'orders', columns, rows: orders, views: sys, ...options })
+    return (
+      <>
+        <button
+          onClick={() => {
+            table.views.select('late')
+            table.setFilters([{ column: 'status', op: 'in', value: ['done'] }, extra])
+          }}
+        >
+          late pumps
+        </button>
+        <DataTable table={table} />
+      </>
+    )
+  }
+  const selectThenFilter = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'late pumps' }))
+    await flush()
+  }
+
+  it('uncontrolled: görünüm seçilir, süzgeç onun üstüne eklenir', async () => {
+    render(<Grab />)
+    await flush()
+    await selectThenFilter()
+    expect(trigger().textContent).toContain('Late orders')
+    expect(document.querySelector('.dt-chip[data-col="product"]')).not.toBeNull()
+  })
+  it('controlled: adrese görünüm ve süzgeç birlikte yazılır', async () => {
+    function Url() {
+      const [url, setUrl] = useState<Partial<TableState>>({})
+      useEffect(() => {
+        address.url = url
+      }, [url])
+      return <Grab options={{ state: url, onStateChange: (_state, changed) => setUrl(changed) }} />
+    }
+    render(<Url />)
+    await flush()
+    await selectThenFilter()
+    expect(address.url.view).toBe('late')
+    expect(address.url.filters).toEqual([{ column: 'status', op: 'in', value: ['done'] }, extra])
+  })
+})
