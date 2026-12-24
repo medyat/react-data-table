@@ -169,10 +169,19 @@ export interface SheetInternals<Row extends object> {
   blocked: number
   run: (send: Array<SheetChangeRow<Row>>) => Promise<void>
   labels: RemoteLabels
+  /** Pencerenin hücrelerini yazar; değer alan gizli sütunu önce açar. */
+  writeImport: (cells: ImportedCell[]) => Promise<unknown>
   /** Sütun tanımları pencerenin sırasıyla, gizliler dahil. */
   ordered: Array<ColumnDef<Row>>
   /** Sütunlar penceresini açan öğe: kapanınca odak ona döner. */
   opener: RefObject<HTMLElement | null>
+}
+
+/** İçe aktarma penceresinin yazacağı hücre: satır listedeki sırasıyla (sondakiler yeni satır), sütun kimliğiyle. */
+export interface ImportedCell {
+  row: number
+  column: string
+  value: unknown
 }
 
 const isField = <Row extends object>(def: ColumnDef<Row>) => !def.accessor && def.editable !== false
@@ -455,6 +464,17 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   // Gizli sütun açılınca store yeni sütunlarını çizimde alır; bekleyen içe aktarma çizimden sonra sürer.
   const rendered = useRef<Array<() => void>>([])
   const latestImport = useRef<typeof importRows>(null)
+  const reveal = (ids: ReadonlySet<string>) =>
+    new Promise<void>((done) => {
+      rendered.current.push(done)
+      setState((p) => ({ ...p, hidden: new Set([...p.hidden].filter((id) => !ids.has(id))) }))
+    })
+  const writeImport = async (cells: ImportedCell[]) => {
+    const opened = new Set(cells.map((c) => c.column).filter((id) => s.hidden.has(id)))
+    if (opened.size) await reveal(opened)
+    const shown = ordered.filter((c) => !s.hidden.has(c.id) || opened.has(c.id)).map((c) => c.id)
+    store.importCells(cells.map(({ row, column, value }) => ({ row, col: shown.indexOf(column), value })))
+  }
 
   const writable = (c: ColumnDef<Row>) => !c.accessor && c.editable !== false && !c.editor?.window
   const importRows = async (
@@ -463,16 +483,13 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
   ): Promise<SheetImportResult | null> => {
     if (readOnly) return null
     // Değişiklik gizli sütunu taşımaz: kayıtların doldurduğu gizli sütun önce açılır, yoksa yazılan kaydedilmezdi.
-    const reveal = new Set(
+    const opened = new Set(
       ordered
         .filter((c) => s.hidden.has(c.id) && writable(c) && records.some((r) => !isEmptyValue(readPath(r, c.id))))
         .map((c) => c.id),
     )
-    if (reveal.size) {
-      await new Promise<void>((done) => {
-        rendered.current.push(done)
-        setState((p) => ({ ...p, hidden: new Set([...p.hidden].filter((id) => !reveal.has(id))) }))
-      })
+    if (opened.size) {
+      await reveal(opened)
       return latestImport.current!(records, { addNew })
     }
     // Penceredeki alan listesi: görünen, değerle yazılan, pencere editörü olmayan sütunlar (store'un sırası).
@@ -569,6 +586,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       dupOf,
       blocked,
       run,
+      writeImport,
     },
   }
 }

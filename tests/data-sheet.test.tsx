@@ -545,6 +545,59 @@ describe('içe ve dışa aktarma', () => {
     await waitFor(() => expect(cell(1, 3).getAttribute('aria-invalid')).toBeNull())
     expect(cell(0, 3).getAttribute('aria-invalid')).toBeNull()
   })
+  async function dropCsv(csv: string) {
+    await act(async () => {
+      void sheet.importFile()
+    })
+    const input = document.querySelector<HTMLInputElement>('.dt-import-dialog input[type="file"]')!
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File([csv], 'u.csv')] } })
+    })
+    await waitFor(() => expect(document.querySelector('.dt-import-summary')).toBeTruthy())
+  }
+  const apply = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Tabloya uygula' })))
+
+  it('dosyadaki gizli sütun eşlenir, değer yazılınca açılır ve gönderilir', async () => {
+    await open()
+    let done!: Promise<unknown>
+    await act(async () => {
+      done = sheet.importFile()
+    })
+    const input = document.querySelector<HTMLInputElement>('.dt-import-dialog input[type="file"]')!
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [new File(['Kod;Not;Ad\nB-1;kırılır;Vana X\n'], 'u.csv')] } })
+    })
+    await waitFor(() => expect(screen.getByText(/Listedeki 1 satır güncellenir/)).toBeTruthy())
+    expect(screen.getByRole('combobox', { name: 'Not' })).toHaveProperty('value', 'note')
+    await apply()
+    await expect(done).resolves.toEqual({ updated: 1, added: 0 })
+    await flush()
+    expect(sheet.internal.state.hidden.has('note')).toBe(false)
+    expect(cell(1, 1).textContent).toBe('Vana X')
+    expect(cell(1, 3).textContent).toBe('kırılır')
+    expect(sheet.getChanges().rows[0]!.values.note).toBe('kırılır')
+    await act(async () => sheet.undo())
+    expect(sheet.isDirty).toBe(false)
+  })
+  it('gizli sütuna yazılacak değer yoksa (boş ya da listedekiyle aynı) sütun kapalı kalır', async () => {
+    await open()
+    await dropCsv('Kod;Ad;Not\nA-1;Pompa X;x\nB-1;Vana;\n')
+    await apply()
+    await flush()
+    expect(cell(0, 1).textContent).toBe('Pompa X')
+    expect(sheet.internal.state.hidden.has('note')).toBe(true)
+  })
+  it('gizli anahtar: pencere açılır; dosyada yoksa her satır yeni satırdır', async () => {
+    const cols: Array<ColumnDef<Product>> = [{ id: 'id', header: 'ID', type: 'string', hidden: true }, ...columns]
+    render(<Harness rows={loaded} onSave={async () => {}} cols={cols} keyColumn="id" />)
+    await flush()
+    await dropCsv('Kod;Ad\nC-1;Conta\n')
+    await apply()
+    await flush()
+    expect(sheet.summary.newRows).toBe(1)
+    expect(sheet.internal.state.hidden.has('id')).toBe(true)
+    expect(cell(2, 1).textContent).toBe('Conta')
+  })
   it('vazgeçilince null döner; .xls reddedilir', async () => {
     await open()
     let done: Promise<unknown> = Promise.resolve()

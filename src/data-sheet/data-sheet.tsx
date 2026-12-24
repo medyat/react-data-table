@@ -69,17 +69,16 @@ export function DataSheet<Row extends object>({
   const readOnly = sheet.readOnly
 
   // Anahtar yüklenen satırda kilitli, yeni satırda sütunun kendi kuralıyla yazılır (data-sheet.md §3).
-  const columns: Array<ColumnDef<Row>> = ordered
-    .filter((c) => !s.hidden.has(c.id))
-    .map((c) =>
-      keys.includes(c.id)
-        ? {
-            ...c,
-            editable: (row: Row, ctx: { isNew: boolean }) =>
-              ctx.isNew && (typeof c.editable === 'function' ? c.editable(row, ctx) : c.editable !== false),
-          }
-        : c,
-    )
+  const allColumns: Array<ColumnDef<Row>> = ordered.map((c) =>
+    keys.includes(c.id)
+      ? {
+          ...c,
+          editable: (row: Row, ctx: { isNew: boolean }) =>
+            ctx.isNew && (typeof c.editable === 'function' ? c.editable(row, ctx) : c.editable !== false),
+        }
+      : c,
+  )
+  const columns = allColumns.filter((c) => !s.hidden.has(c.id))
   const viewRows = s.viewIds ? s.rows.filter((r) => s.viewIds!.has(idOf(r))) : s.rows
   // Görünen satırların sorunları (FormGrid'in kuralı, `gatherIssues`): sunucu hatası, yoksa anahtar tekrarı, yoksa
   // istemci kuralı.
@@ -254,11 +253,12 @@ export function DataSheet<Row extends object>({
       )}
       {s.importing && (
         <ImportDialog
-          columns={columns}
+          columns={allColumns}
+          hidden={s.hidden}
           rows={s.rows}
           keyColumn={options.keyColumn}
           maxRows={maxRows}
-          store={store}
+          write={sheet.internal.writeImport}
           labels={sheet.internal.labels}
           onClose={(result) => {
             s.importing!(result)

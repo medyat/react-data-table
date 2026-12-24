@@ -179,8 +179,11 @@ Vue 07 §13 ve D46, şu farklarla:
 - **Pencere paketindir, düğme uygulamanın:** çubuktaki İçe aktar `sheet.importFile()` çağırır; pencere Tümü görünümünde
   açılır, uygulanınca söz `{ updated, added }` ile, vazgeçilince `null` ile çözülür. "N satır alındı" bildirimi
   uygulamanındır (Vue'daki toast).
-- Alan listesi ızgaranın görünen, değerle yazılan sütunlarıdır (pencere türü ve accessor'lı sütun yok): gizli sütuna
-  dosyadan yazılmaz, böylece gönderilmeyen alan sessizce değişmez (§5).
+- Alan listesi ızgaranın değerle yazılan bütün sütunlarıdır, gizliler dahil (R72; pencere türü ve accessor'lı sütun yok).
+  Uygulanınca değeri değişen gizli sütun önce açılır: gönderilmeyen alan sessizce değişmez (§5). Yazılacak değeri
+  olmayan gizli sütun kapalı kalır.
+- Başlık önce görünen sütunlarda aranır, orada yoksa gizlilerde: aynı adlı gizli sütun eşleşmeyi belirsiz yapmaz.
+- Anahtar gizliyse dosyada istenmez; dosyada yoksa her satır yeni satırdır.
 - `.xlsx`'te sayı hücresi ham metniyle okunur: ondalık kayan noktaya girmez, kod sütunundaki 12345 "12345.0" olmaz.
 - Dosyadaki değer olduğu gibi alınır, ölçeklenmez: yüzde sütununda 20 = %20, Excel'in yüzde biçimli hücresindeki 0,2
   = %0,2 (karar 2026-11-26; dönüştürme seçeneği denendi, kaldırıldı). İlk değer sütunu çevrilmiş hâli gösterir.

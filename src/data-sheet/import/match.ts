@@ -46,19 +46,23 @@ export function detectHeaderRow(rows: FileCell[][]): number {
 /**
  * Her dosya sütunu için alan id'si ya da null. Yalnız tek ve kesin eşleşme: başlık sütunun `header`'ı, dışa aktarmanın
  * yazdığı tam adı (gruplu sütunda "Grup · Ad"), `id`'si ya da `importAliases`'ından biriyle aynıysa ve bunu tek alan
- * veriyorsa. Bir alan iki dosya sütununa verilmez (ilki alır).
+ * veriyorsa. Bir alan iki dosya sütununa verilmez (ilki alır). Gizli sütuna yalnız görünenlerde karşılığı olmayan
+ * başlık gider: aynı adlı gizli sütun görünenin eşleşmesini belirsiz yapmaz.
  */
 export function matchColumns<Row extends object>(
   headers: string[],
   fields: Array<ColumnDef<Row>>,
+  hidden: ReadonlySet<string> = new Set(),
 ): Array<string | null> {
   const used = new Set<string>()
   return headers.map((h) => {
     const key = normalize(h)
     if (!key) return null
-    const hits = fields.filter((f) =>
+    const all = fields.filter((f) =>
       [f.header, columnName(f), f.id, ...(f.importAliases ?? [])].some((n) => normalize(n) === key),
     )
+    const shown = all.filter((f) => !hidden.has(f.id))
+    const hits = shown.length ? shown : all
     const id = hits.length === 1 ? hits[0]!.id : null
     if (!id || used.has(id)) return null
     used.add(id)

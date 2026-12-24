@@ -12,19 +12,21 @@ import { plainText } from '../../core/export/cells'
 import { getFormat } from '../../core/format'
 import { useDataTableContext } from '../../core/provider'
 import { useParseEnv } from '../../core/sheet/use-parse-env'
-import type { SheetStore } from '../../core/sheet/store'
 import { matchImport, planWith } from './apply'
 import { cellText, cellValue, detectHeaderRow, matchColumns } from './match'
 import { keyColumns, type KeyColumn } from '../key'
 import { ImportError, readFile, type FileSheet } from './read'
+import type { ImportedCell } from '../use-data-sheet'
 
 export interface ImportDialogProps<Row extends object> {
-  /** Izgaranın sütunları (görünenler; anahtar sütunu yeni satırda yazılır). */
+  /** Izgaranın bütün sütunları, gizliler dahil (anahtar sütunu yeni satırda yazılır). */
   columns: Array<ColumnDef<Row>>
+  hidden: ReadonlySet<string>
   rows: readonly Row[]
   keyColumn: KeyColumn
   maxRows: number
-  store: SheetStore<Row>
+  /** Hücreleri tabloya yazar; değer alan gizli sütunu önce açar. */
+  write: (cells: ImportedCell[]) => Promise<unknown>
   labels: RemoteLabels
   onClose: (result: SheetImportResult | null) => void
 }
@@ -65,6 +67,7 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
     matchColumns(
       (sheets[sheet]!.rows[header] ?? []).map((c) => cellText(c)),
       fields,
+      p.hidden,
     )
 
   const load = async (f: File | undefined) => {
@@ -88,7 +91,10 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
   const mapping = (file?.mapping ?? []).map((id) => (colOf(id) >= 0 ? colOf(id) : null))
   const keyFiles = file ? keyIds.map((id) => file.mapping.indexOf(id)) : []
   // Anahtar eşlenmiştir: en az bir parçası ve zorunlu parçalarının hepsi dosyada (boş birim "kendi birimi" demektir).
-  const keyMapped = keyFiles.some((j) => j >= 0) && keyDefs.every((d, n) => keyFiles[n]! >= 0 || d.required !== true)
+  // Gizli anahtarı kullanıcı görmez, dosyada istenmez: yoksa her satır yeni satırdır.
+  const keyHidden = keyIds.every((id) => p.hidden.has(id))
+  const keyInFile = keyFiles.some((j) => j >= 0)
+  const keyMapped = (keyInFile || keyHidden) && keyDefs.every((d, n) => keyFiles[n]! >= 0 || d.required !== true)
   const keyHeaders = keyFiles.flatMap((j) => (j >= 0 ? [headers[j]] : [])).join(' + ')
   // `ajax` sütunundaki metinler (kod, ad) önizlemeden önce uygulamanın `match`'iyle seçeneğe çevrilir (yapıştırmayla aynı
   // yol): çevrilmeden sayılsa kayıttaki kimlikle karşılaştırılan kod hep "güncellenir" sayılırdı. Uygula aynı planı
@@ -121,8 +127,10 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
   const apply = () => {
     if (!canApply) return
     if (!preview) return setAttempt((n) => n + 1)
-    p.store.importCells(preview.cells)
-    p.onClose({ updated: preview.updated, added: preview.added })
+    const { cells, updated, added } = preview
+    void p
+      .write(cells.map(({ row, col, value }) => ({ row, column: p.columns[col]!.id, value })))
+      .then(() => p.onClose({ updated, added }))
   }
 
   const firstValue = (j: number, id: string | null): string => {
@@ -196,14 +204,16 @@ export function ImportDialog<Row extends object>(p: ImportDialogProps<Row>) {
               </div>
 
               <div className="dt-import-row">
-                <p className="dt-import-key">
-                  {t('import.matchBy')} <strong>{key}</strong>
-                  {keyMapped ? (
-                    <> ← “{keyHeaders}”</>
-                  ) : (
-                    <span className="dt-field-error">{t('import.keyRequired', { key })}</span>
-                  )}
-                </p>
+                {(keyInFile || !keyHidden) && (
+                  <p className="dt-import-key">
+                    {t('import.matchBy')} <strong>{key}</strong>
+                    {keyMapped ? (
+                      <> ← “{keyHeaders}”</>
+                    ) : (
+                      <span className="dt-field-error">{t('import.keyRequired', { key })}</span>
+                    )}
+                  </p>
+                )}
                 {file.sheets.length > 1 && (
                   <label className="dt-import-pick">
                     {t('import.sheet')}

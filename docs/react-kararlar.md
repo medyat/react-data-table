@@ -558,7 +558,7 @@ oturunca çıkar.
 - Araç çubuğunu uygulama çizer (Vue'da paket): paket ızgarayı, işaretleri, ⌘S'yi ve onay pencerelerini çizer;
   `useDataSheet` görünüm, sayılar, özet, geri al, kaydet / vazgeç, ilerleme, sonuç ve sütun görünürlüğünü verir.
 - İçe aktarma penceresi pakette (`importFile()` sonucu söz olarak döner), dışa aktarma `exportFile()`; düğmeler
-  uygulamanın. Alan listesi yalnız görünen sütunlar; aynı değer yazılmaz (dışa aktarıp geri almak değişiklik doğurmaz).
+  uygulamanın. Alan listesi gizli sütunları da içerir (R72); aynı değer yazılmaz (dışa aktarıp geri almak değişiklik doğurmaz).
 
 ## R45 · DataSheet: penceresiz içe aktarma (`importRows`)
 
@@ -957,3 +957,12 @@ katmanları, yani dialog karartması, dialog ve telefondaki alt sayfa, sağ kena
 göre hesaplar. Varsayılan 0; değişkeni uygulama verir (Swors: `--dt-inset-right: var(--assistant-w)`). Değişken
 `tokens.css`'te değil, kuralın içinde varsayılanıyla durur: tasarım token'ı değil, sayfa yerleşimidir. Tetikleyiciye
 bağlı tooltip ve hücre balonları zaten tetikleyicinin yanında açıldığı için değişmez.
+
+## R72 · İçe aktarma penceresi gizli sütunları da sunar
+
+- Pencere yalnız görünen sütunları sunuyordu: dosyada karşılığı olan gizli alan listede çıkmıyor, kullanıcı alanın hiç
+  olmadığını sanıyordu (Swors: caride e-posta, vergi dairesi). Artık bütün alanlar sunulur; değeri yazılan gizli sütun
+  `importRows`'taki gibi (R45) önce açılır, çünkü gizli sütun değişikliğe girmez.
+- Başlık önce görünen sütunlarda aranır (Swors: kullanıcının E-posta'sı ile gizli "Bildirim kanalları · E-posta").
+- Anahtarı gizli tabloda pencere açılırken hata veriyordu (Swors: stok miktarı, raflar). Kullanıcının görmediği anahtar
+  dosyada istenmez; yoksa her satır yeni satırdır, kaydı sunucu alanlarından bulur.

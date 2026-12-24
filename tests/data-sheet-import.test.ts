@@ -76,6 +76,18 @@ describe('başlık ve eşleme', () => {
     const grouped = columns.map((c) => ({ ...c, group: 'Kimlik' }))
     expect(matchColumns(['Kimlik · Kod', 'ürün adı'], grouped)).toEqual(['code', 'title'])
   })
+  it('aynı adlı iki sütundan görünen eşleşir; gizli olan yalnız görünende karşılığı yoksa', () => {
+    const fields: Array<ColumnDef<P>> = [
+      { id: 'title', header: 'E-posta', type: 'string' },
+      { id: 'active', header: 'E-posta', group: 'Bildirim', type: 'boolean' },
+      { id: 'qty', header: 'Miktar', type: 'int' },
+    ]
+    const hidden = new Set(['active', 'qty'])
+    expect(matchColumns(['E-posta', 'Miktar'], fields, hidden)).toEqual(['title', 'qty'])
+    expect(matchColumns(['Bildirim · E-posta'], fields, hidden)).toEqual(['active'])
+    // İkisi de görünürse hangisi olduğu belirsizdir: kullanıcı seçer.
+    expect(matchColumns(['E-posta'], fields, new Set())).toEqual([null])
+  })
 })
 
 describe('hücre çevirisi', () => {
