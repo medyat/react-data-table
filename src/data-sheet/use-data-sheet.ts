@@ -317,6 +317,7 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
       const base = new Map(s.base)
       const errors = new Map(s.errors)
       const no = new Map(s.no)
+      const merged = new Set<number>()
       const sum = { ...(s.result ?? { created: 0, updated: 0, failed: 0 }) }
       for (const r of results) {
         const i = at.get(r.id)
@@ -337,17 +338,38 @@ export function useDataSheet<Row extends object>(options: DataSheetOptions<Row>)
           delete (saved as { [NEW]?: string })[NEW]
         }
         const id = r.row ? options.getRowId(r.row) : r.id
+        errors.delete(r.id)
+        sum[r.status]++
+        const j = at.get(id)
+        const old = base.get(id)
+        if (j !== undefined && j !== i && old) {
+          // Yeni satır yüklü bir kaydı güncelledi: iki satır kalsaydı eskisi değişmiş sayılır, sonraki kayıt eski değeri
+          // geri yazardı. Yalnız gönderilen değerler işlenir; yüklü satırın öteki alanları ve taslağı kalır.
+          let next = old
+          let draft = rows[j]!
+          const clean = draft === old
+          for (const def of fields) {
+            const value = readPath(saved, def.id)
+            if (s.hidden.has(def.id) || isEmptyValue(value)) continue
+            if (same(readPath(draft, def.id), readPath(old, def.id))) draft = writePath(draft, def.id, value)
+            next = writePath(next, def.id, value)
+          }
+          base.set(id, next)
+          rows[j] = clean ? next : draft
+          merged.add(i)
+          no.delete(r.id)
+          continue
+        }
+        at.set(id, i)
         rows[i] = saved
         base.set(id, saved)
-        errors.delete(r.id)
         if (id !== r.id) {
           no.set(id, no.get(r.id) ?? s.next)
           no.delete(r.id)
         }
-        sum[r.status]++
       }
       const saving = s.saving && { ...s.saving, done: Math.min(s.saving.total, s.saving.done + results.length) }
-      return { ...s, rows, base, errors, no, saving, result: sum }
+      return { ...s, rows: rows.filter((_, i) => !merged.has(i)), base, errors, no, saving, result: sum }
     })
 
   const reset = () => {
