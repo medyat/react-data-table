@@ -307,6 +307,36 @@ describe('satır sonuçları', () => {
     expect(sheet.result).toEqual({ created: 1, updated: 0, failed: 0 })
     expect(sheet.saving).toBeNull()
   })
+  // Sunucu anahtarsız satırı kaydın başka alanıyla bulabilir: satır yüklü kaydın kimliğiyle döner. İki satır kalsaydı
+  // eskisi "değiştirilmiş" sayılır, sonraki kayıt eski değeri geri yazardı.
+  it('yeni satır yüklü kaydın kimliğiyle dönerse onunla birleşir: gönderilen değer işlenir, ötekiler kalır', async () => {
+    await open()
+    await act(async () => {
+      await sheet.importRows([{ code: 'Z-1', title: 'Pompa 2' }])
+    })
+    await flush()
+    const [added] = sheet.getChanges().rows
+    await act(async () => sheet.applyResult([{ id: added!.id, status: 'updated', row: { ...added!.row, id: 'a' } }]))
+    await flush()
+    expect(sheet.counts.all).toBe(2)
+    expect(sheet.isDirty).toBe(false)
+    expect(sheet.viewRows()[0]).toEqual({ id: 'a', code: 'Z-1', title: 'Pompa 2', price: '10.00', note: 'x' })
+    expect(sheet.result).toEqual({ created: 0, updated: 1, failed: 0 })
+  })
+  it('birleşen yüklü satırın kaydedilmemiş değişikliği kalır, dokunulmayan alanı yeni değeri alır', async () => {
+    await open()
+    await write(0, 2, '11')
+    await act(async () => {
+      await sheet.importRows([{ code: 'Z-1', title: 'Pompa 2' }])
+    })
+    await flush()
+    const added = sheet.getChanges().rows.find((r) => r.isNew)!
+    await act(async () => sheet.applyResult([{ id: added.id, status: 'updated', row: { ...added.row, id: 'a' } }]))
+    await flush()
+    const [draft, ...rest] = sheet.getChanges().rows
+    expect(rest).toEqual([])
+    expect(draft!.values).toMatchObject({ code: 'Z-1', title: 'Pompa 2', price: '11' })
+  })
   // Kayıt sürerken ızgara salt okunurdur; sonuç o sırada geldiği için hücre yeni satırı kilitli çizer. Kayıt bitince
   // aynı satır nesnesiyle yeniden çizilen hücre o kilidi önbellekten okumamalı (React Compiler).
   it('updated: kaydedilen satırın hücreleri kayıt bitince yeniden yazılabilir', async () => {

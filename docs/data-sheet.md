@@ -152,6 +152,8 @@ onSave: (changes: { rows: SheetChangeRow<Row>[] }) => Promise<void>
 - **İlerleme:** `onSave` sürerken ızgara salt okunurdur (kaydırma, Bul ve seçim serbest). Paket ilerlemeyi
   kendisi sayar: `applyResult` ile gelen satır sayısı / gönderilen satır sayısı. Uygulama parçaları işledikçe
   `applyResult` çağırır. Vue'daki `saving` prop'u bu yüzden yok.
+- **Yüklü kaydı güncelleyen yeni satır:** sunucu yeni satırı kaydın başka alanıyla bulup yüklü bir satırın kimliğiyle
+  dönerse iki satır birleşir: gönderilen değerler yüklü satıra işlenir, öteki alanları ve taslağı kalır.
 - **Taşıma hatası:** `onSave` reddedilirse sonuç gelmeyen satırlar taslak olarak kalır, kullanıcı tekrar kaydeder.
   Mesaj uygulamanındır.
 
