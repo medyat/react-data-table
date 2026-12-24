@@ -2,11 +2,9 @@
 
 **Durum:** Taslak, 2026-11-03.
 
-Bu paket `@medyat/vue-data-table`'ın liste bileşeninin (`DataTable`) React karşılığıdır. Davranış,
-tasarım ve ürün kararlarının kaynağı Vue paketinin spesifikasyonudur
-(`../data-table/docs/data-table/`, karar günlüğü D1–D47; tasarımlar `../data-table/design/`,
-teslim belgeleri `../data-table/docs/handoff/`). Bu belge yalnızca React'te **farklı** olan
-kararları yazar. Burada geçmeyen her konuda Vue spesifikasyonu geçerlidir.
+Paketin kararları buradadır. Burada geçmeyen davranışı kod ve testler gösterir; başka reponun belgesine bakılmaz (R73).
+Paket `@medyat/vue-data-table`'dan doğdu: metindeki D numaraları, "Vue 07 §5" ve "handoff 03 §8" gibi göndermeler kararın
+nereden geldiğini anlatır, bağlayıcı değildir.
 
 İlke: Vue paketinin iyi yanları aynen alınır; Vue'ya özgü ya da zayıf kalan yerler React'in yerleşik
 kalıplarıyla yeniden kurulur. Bir karar burada değişiyorsa nedeni de yazılır.
@@ -123,10 +121,10 @@ sıralama anahtarlarında sıralıdır.
   gelince.
 - Vue'dan sapma: varsayılan görünümün satır menüsünde "Set as default" yerine "Remove default" çıkar ve tercihi
   `null` yapar; açılış system default'a döner. Vue'da varsayılan yalnızca başka bir görünüm seçilerek değişir; system
-  görünümü olmayan ekranda kişisel varsayılandan dönülemiyordu. Öğe yıkıcı (kırmızı) çizilir. Metin `scripts/docs.ts`
-  `REACT_ONLY_MESSAGES`'tadır. Sistem görünümü notu buna göre "yeniden adlandırılamaz ve silinemez" der (`REACT_MESSAGES`)
+  görünümü olmayan ekranda kişisel varsayılandan dönülemiyordu. Öğe yıkıcı (kırmızı) çizilir. Sistem görünümü
+  notu buna göre "yeniden adlandırılamaz ve silinemez" der
   ve menüyü genişletmez: menü öğeleri kadar geniştir, not o genişlikte kırılır.
-- "Edited" Türkçede "Kaydedilmedi", Rusçada "Не сохранено"dir (`REACT_MESSAGES`): "Değişti" kullanıcılarca sistemin
+- "Edited" Türkçede "Kaydedilmedi", Rusçada "Не сохранено"dir: "Değişti" kullanıcılarca sistemin
   kendiliğinden güncellemesi diye okundu. Karşılaştırma nesne anahtarlarının sırasına bakmaz (jsonb sırayı korumaz).
 - `state.view` yoksa etkin görünüm varsayılandır ve her çizimde türetilir: kişisel varsayılan ya da Promise dönen tercih
   gelince ekran ona geçer. Görünüm seçim dışında değişirse (adres, geri tuşu, geç gelen liste ya da tercih) sütun düzeni o
@@ -150,10 +148,7 @@ Paket React context dışında global durum tutmaz; aynı sayfada iki tablo birb
 Paket kendi metinlerini taşır (`en`, `tr`, `ru`), i18next'e bağımlı değildir. Çoğul `Intl.PluralRules`
 ile. Uygulama `locale` verir ve gerekirse `messages` ile anahtar ezer.
 
-`en` ve `tr` Vue'daki 09-i18n.md'den üretilir (`pnpm gen:docs`); sheet ve içe aktarma bölümleri atlanır.
-React'in bilinçli metin sapmaları `scripts/docs.ts` içindeki `REACT_MESSAGES`'tadır (Vue'ya taşınmaz); üretici ve
-doküman testi ikisini birlikte okur.
-`ru` elle yazılır. Rusçada few/many ikisi de `.other`'a düştüğü için sayılı metinler sayıdan bağımsız
+Üç dil dosyası da elle yazılır (R73); metin seçiminin gerekçesi `en.ts`'te anahtarın üstündedir. Rusçada few/many ikisi de `.other`'a düştüğü için sayılı metinler sayıdan bağımsız
 kalıpla yazılır ("Выбрано: {count}"). Sağlayıcı `locale` değişince metinler sayfa yenilenmeden değişir.
 
 ## R9 · Stil
@@ -383,7 +378,6 @@ oturunca çıkar.
 - `--dt-row-h` Comfortable 64 px, Standard 48 px, Compact 36 px (spesifikasyon 56 / 44 / 32). Başlık, yazı, rozet ve
   avatar ölçüleri spesifikasyondaki gibi kalır; yalnızca satırın dikey boşluğu artar. Telefon satırı 48 px'ti, Standard'la
   eşitlendi.
-- Değerler `scripts/tokens-from-docs.ts`'te ezilir: `tokens.css` üretilmiş dosyadır, `pnpm gen:docs` farkı korur.
 - Neden: R27 ile Standard'da da iki satır çiziliyor; 44 px'te iki satırın üstünde ve altında 4–5 px kalıyor, sıkışık
   duruyordu (Swors sipariş listesi, 2026-11-17).
 
@@ -637,7 +631,7 @@ Faz 2 notları:
 - Dışa aktarma (D46) ⋯ › Export › CSV / Excel; telefonda ⋯ sayfasında Export › seviyesi. Yazıcı (`core/export/`) Vue'nunkiyle
   aynı: playground T1'den inen .csv bayt bayt, .xlsx'in XML'leri birebir aynı. Vue'daki `@export` dinleme kuralının
   karşılığı `onExport` prop'u. Telefon seviyesinin başlığı (`sheet.export`) atlanan sheet bölümünden tek anahtar olarak
-  alınır (`scripts/docs.ts` · `KEPT_KEYS`). Vue testindeki okuyucuyla gidiş-dönüş taşınmadı (içe aktarma yok, R1).
+  alınır. Vue testindeki okuyucuyla gidiş-dönüş taşınmadı (içe aktarma yok, R1).
 - İçe aktarma yok (R1). Telefon araç çubuğu Faz 7'de.
 - Vue'daki kaydırma konumu hapı taşınmadı.
 - Sütun gösterme isteği debounce edilmez: Columns dialog'u değişiklikleri Save'de tek seferde uygular.
@@ -733,7 +727,7 @@ Faz 7c notları (erişilebilirlik):
   görünen metinle uyuşur.
 - dnd-kit canlı bölgesini `DndContext`'in yerinde çizer: Columns listesinin (`ul`) dışında, dialog'un içinde.
 - Eksik çipin adı görünen metinle başlar (WCAG 2.5.3): "Status is Select…. Choose a value" (`filter.chooseValueAria`,
-  `REACT_MESSAGES`; Vue'da "Status: choose a value").
+  `en.ts`; Vue'da "Status: choose a value").
 
 Swors'un ürün ekranı 3b'den sonra pakete geçer. O zamana kadar Swors'taki `DataTable`'a özellik
 eklenmez.
@@ -966,3 +960,10 @@ bağlı tooltip ve hücre balonları zaten tetikleyicinin yanında açıldığı
 - Başlık önce görünen sütunlarda aranır (Swors: kullanıcının E-posta'sı ile gizli "Bildirim kanalları · E-posta").
 - Anahtarı gizli tabloda pencere açılırken hata veriyordu (Swors: stok miktarı, raflar). Kullanıcının görmediği anahtar
   dosyada istenmez; yoksa her satır yeni satırdır, kaydı sunucu alanlarından bulur.
+
+## R73 · Paket başka repodan belge okumaz
+
+- Token'lar ve en/tr metinleri Vue paketinin belgelerinden üretiliyordu (`pnpm gen:docs`), kuralların bir kısmı da oradaydı.
+  O repo yan klasörde yoksa üretici çalışmıyor, karşılaştırma testleri hata vermeden atlanıyordu (npm yayınında da).
+- `tokens.css`, `en.ts` ve `tr.ts` artık kaynağın kendisidir, üretici kalktı. Testler dosyaları doğrudan okur ve hiçbir
+  ortamda atlanmaz: token'lar iki temada da var, kontrast AA, üç dilin anahtar ve parametreleri aynı.

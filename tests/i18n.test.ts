@@ -1,23 +1,12 @@
 // @vitest-environment node
 // Faz 0 kabul kriteri: t('key', params) ve .one/.other çoğulları çalışır; eksik anahtar dev modda uyarır.
-// (node: scripts/docs.ts import.meta.url ile dokümanı okur; jsdom ortamında URL http şemalı olur.)
 import { describe, expect, it, vi } from 'vitest'
-import { docMessages, hasSpec } from '../scripts/docs.ts'
 import { createI18n } from '../src/core/i18n'
 import { en } from '../src/core/i18n/en'
 import { ru } from '../src/core/i18n/ru'
 import { tr } from '../src/core/i18n/tr'
 
 const entityEn = { one: 'order', other: 'orders' }
-
-describe.skipIf(!hasSpec())('en.ts / tr.ts ↔ 09-i18n.md', () => {
-  it('üretilmiş dosyalar dokümanla birebir (pnpm gen:docs)', () => {
-    const d = docMessages()
-    expect(en).toEqual(d.en)
-    expect(tr).toEqual(d.tr)
-    expect(Object.keys(en).length).toBeGreaterThan(250)
-  })
-})
 
 describe('dil dosyaları', () => {
   // Tekil/çoğul seçimi dile aittir (TR sayıdan sonra tekil, 09 · kurallar); karşılaştırılan parametrenin kökü.

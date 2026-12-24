@@ -1,9 +1,8 @@
 # @medyat/react-data-table
 
 React 19 için liste tablosu (`DataTable`), form satır ızgarası (`FormGrid`, `docs/form-grid.md`) ve toplu düzenleme
-(`DataSheet`: Excel'den içe / dışa aktarma dahil, `docs/data-sheet.md`). Davranış ve tasarım `@medyat/vue-data-table` ile
-aynı sözleşmeye dayanır; spesifikasyon Vue paketinin `docs/data-table/` klasöründedir, React'e özgü kararlar ve Vue'dan
-sapmalar `docs/react-kararlar.md`'de.
+(`DataSheet`: Excel'den içe / dışa aktarma dahil, `docs/data-sheet.md`). Kararlar
+`docs/react-kararlar.md`'de.
 
 Paket veri çekmez ve kaydetmez (D18): istek nesnesini üretir, uygulama onu kendi sorgu katmanıyla (önerilen TanStack Query)
 çalıştırır ve sonucu tabloya verir.
@@ -215,7 +214,7 @@ satırlar; filtreler, görünümler, ⋯ ve toplu aksiyonlar alt sayfada. Filter
 - Duyurular `aria-live` bölgelerinden; `forced-colors` ve `prefers-reduced-motion` desteklenir.
 - Playwright'ta axe-core taraması (`e2e/a11y.spec.ts`): WCAG 2.1 A/AA'da kritik ya da ciddi ihlal kabul edilmez.
 
-Ayrıntılar Vue spesifikasyonunun `08-accessibility-keyboard.md`'sinde; React'teki farklar `docs/react-kararlar.md`'de.
+Ayrıntılar `docs/react-kararlar.md`'de.
 
 ## Stil
 
@@ -242,23 +241,19 @@ Tema `.dark` sınıfı ya da `data-theme="dark"` ile değişir. Yoğunluk kullan
 
 ## Geliştirme
 
-Node 22+ ve pnpm (corepack ile): `corepack enable` bir kez, sonra `pnpm install`. Vue paketi kardeş klasörde
-(`../data-table`) bulunmalıdır: token ve metinler oradaki belgelerden üretilir, karşılaştırma testleri oradan okur
-(yoksa atlanır; başka yerdeyse `DT_SPEC`).
+Node 22+ ve pnpm (corepack ile): `corepack enable` bir kez, sonra `pnpm install`.
 
-| Komut                          | Ne yapar                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------- |
-| `pnpm dev`                     | Playground (`playground/`, http://localhost:5175); sahte API `/api/orders`                  |
-| `pnpm test`                    | Vitest: bileşenler, token ↔ 02, kontrast, i18n ↔ 09                                         |
-| `pnpm test:e2e`                | Playwright, kendi playground'una karşı (port 5179); axe taraması                            |
-| `pnpm typecheck` · `pnpm lint` | tsc, ESLint                                                                                 |
-| `pnpm format`                  | Prettier                                                                                    |
-| `pnpm build`                   | `dist/`: `index.js`, `style.css`, köprü CSS'leri, `.d.ts`                                   |
-| `pnpm gen:docs`                | 02 → `src/styles/tokens.css`, 09 → `src/core/i18n/{en,tr}.ts` (üretilmiş, elle düzenlenmez) |
-| `pnpm check`                   | typecheck + lint + format kontrolü + test + build                                           |
+| Komut                          | Ne yapar                                                                   |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `pnpm dev`                     | Playground (`playground/`, http://localhost:5175); sahte API `/api/orders` |
+| `pnpm test`                    | Vitest: bileşenler, token'lar, kontrast, dil dosyaları                     |
+| `pnpm test:e2e`                | Playwright, kendi playground'una karşı (port 5179); axe taraması           |
+| `pnpm typecheck` · `pnpm lint` | tsc, ESLint                                                                |
+| `pnpm format`                  | Prettier                                                                   |
+| `pnpm build`                   | `dist/`: `index.js`, `style.css`, köprü CSS'leri, `.d.ts`                  |
+| `pnpm check`                   | typecheck + lint + format kontrolü + test + build                          |
 
-Token ve metin değişikliği Vue belgesinde yapılır, sonra `pnpm gen:docs`. React'e özgü metin sapmaları
-`scripts/docs.ts` içindeki `REACT_MESSAGES`'tadır; `ru` elle yazılır.
+Token'lar `src/styles/tokens.css`'te, metinler `src/core/i18n/{en,tr,ru}.ts`'tedir.
 
 ## Lisans
 

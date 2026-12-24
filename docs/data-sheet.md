@@ -3,8 +3,7 @@
 **Durum:** Onaylandı, 2026-11-26. Vue'dan sapmalar: R44.
 
 Çok kaydı tek ekranda Excel gibi düzenleyip tek Kaydet ile göndermek: ürün kartları, cariler, kategoriler, fiyat
-listeleri. Spesifikasyon Vue 07 (`../data-table/docs/data-table/07-mode-sheet.md`); bu belge yalnız React'te farklı
-olanı ve Vue'da olmayanı yazar. Burada geçmeyen konuda Vue 07 geçerlidir.
+listeleri. "Vue 07" göndermeleri kararın kaynağını anlatır, bağlayıcı değildir (R73).
 
 Hücre motoru FormGrid'inkidir (`core/sheet`: seçim, klavye, editörler, pano, doldurma, geri al, arama, satır
 penceresi). Hücre, klavye ve pano kuralları `form-grid.md` §3–§8'deki gibidir; DataSheet onların üstüne taslak

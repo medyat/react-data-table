@@ -1,4 +1,4 @@
-// Rusça metinler elle yazılır: 09-i18n.md yalnızca EN/TR taşır. Anahtarlar en.ts ile birebir (tests/i18n.test.ts).
+// Paketin Rusça metinleri. Anahtarlar en.ts ile birebir (tests/i18n.test.ts).
 export const ru: Record<string, string> = {
   'common.cancel': 'Отмена',
   'common.clear': 'Очистить',

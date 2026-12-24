@@ -1,7 +1,7 @@
 // @vitest-environment node
-// Faz 0 kabul kriteri: 08 §6'daki token çiftleri WCAG AA'yı (metin 4.5:1) geçer. Hesaplamalı, tarayıcı yok.
+// Token çiftleri WCAG AA'yı (metin 4.5:1) geçer. Hesaplamalı, tarayıcı yok.
 import { describe, expect, it } from 'vitest'
-import { docTokens, hasSpec } from '../scripts/docs.ts'
+import { DARK, LIGHT, tokenBlocks } from './token-blocks'
 
 type RGB = [number, number, number]
 
@@ -47,13 +47,12 @@ const TEXT_PAIRS: Array<[fg: string, bg: string]> = [
   ...TONES.map((t): [string, string] => [`--dt-${t}-fg`, `--dt-${t}-bg`]),
 ]
 
-const doc: Pick<ReturnType<typeof docTokens>, 'light' | 'dark'> = hasSpec() ? docTokens() : { light: {}, dark: {} }
+const b = tokenBlocks()
 
-describe.skipIf(!hasSpec()).each([
-  ['light', doc.light],
-  ['dark', doc.dark],
+describe.each([
+  ['light', b[LIGHT]!],
+  ['dark', b[DARK]!],
 ])('kontrast · %s', (_theme, tokens) => {
-  // Gövde atlanan suite'te de çalışır; renkler yalnızca test içinde çözülür.
   const resolve = (name: string): RGB => over(parse(tokens[name]!), parse(tokens['--dt-surface']!).rgb)
 
   it.each(TEXT_PAIRS)('%s / %s ≥ 4.5', (fg, bg) => {

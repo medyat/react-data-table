@@ -17,5 +17,5 @@
       "@medyat/react-data-table": ["./src/index.ts"]
     }
   },
-  "include": ["src", "tests", "scripts", "playground", "vite.config.ts", "eslint.config.js"]
+  "include": ["src", "tests", "playground", "vite.config.ts", "eslint.config.js"]
 }
