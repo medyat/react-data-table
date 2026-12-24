@@ -1,6 +1,6 @@
 {
   "name": "@medyat/react-data-table",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "React 19 için liste tablosu, form satır ızgarası ve toplu düzenleme.",
   "type": "module",
   "license": "MIT",
