@@ -40,6 +40,6 @@ Bu repo `@medyat/react-data-table`'ı geliştirir: React 19 için tablo paketi. 
 
 npm'e yalnızca GitHub Release yayınlar (`.github/workflows/publish.yml`, npm Trusted Publishing; token yok).
 
-    npm version minor --tag-version-prefix="" -m "Sürüm %s"   # ya da patch; etiket `v`siz
-    git push origin production --follow-tags
-    # GitHub'da o etiketten Release açılır; etiket package.json sürümüyle aynı değilse Action durur.
+    npm version minor --no-git-tag-version   # ya da patch; dalda, "Sürüm x.y.z" commit'iyle
+    # PR birleşince GitHub'da Release açılır; etiketi (`v`siz) o sırada `production` üstünde oluşturulur. package.json
+    # sürümüyle aynı değilse Action durur. Daldayken etiket atılmaz: birleşme commit'i değiştirebilir.
